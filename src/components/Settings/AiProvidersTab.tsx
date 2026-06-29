@@ -1,0 +1,64 @@
+import React from "react";
+import { Bot, Plus, Settings } from "lucide-react";
+import { AIProvider } from "@/lib/types";
+
+interface AiProvidersTabProps {
+  providers: AIProvider[];
+  onOpenUpdateModal: (provider: AIProvider) => void;
+}
+
+export default function AiProvidersTab({ providers, onOpenUpdateModal }: AiProvidersTabProps) {
+  return (
+    <div className="space-y-8 animate-in fade-in duration-300">
+      <div className="flex justify-between items-end mb-6">
+        <div>
+          <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+            <Bot className="w-6 h-6 text-[#f97316]" /> AI API Configurations
+          </h3>
+          <p className="text-sm text-slate-500 mt-1">Quản lý keys của LLM Providers. Hệ thống có tự động fallback khi lỗi.</p>
+        </div>
+        <button className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl font-bold hover:bg-slate-200 transition-colors flex items-center gap-2 text-sm">
+          <Plus className="w-4 h-4" /> Thêm Provider
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        {providers.map((provider) => (
+          <div key={provider.id} className="border border-slate-200 rounded-2xl p-6 bg-white hover:shadow-md transition-shadow relative group">
+            <div className="flex justify-between items-start mb-4">
+              <div className="flex items-center gap-3">
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-xl ${provider.code === 'OPENAI' ? 'bg-slate-900 text-white' : provider.code === 'GEMINI' ? 'bg-blue-600 text-white' : 'bg-purple-600 text-white'}`}>
+                  {provider.code[0]}
+                </div>
+                <div>
+                  <h4 className="font-bold text-slate-800 text-lg">{provider.name}</h4>
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${provider.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
+                    {provider.status === 'Active' && <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>}
+                    {provider.status}
+                  </span>
+                </div>
+              </div>
+              <button 
+                onClick={() => onOpenUpdateModal(provider)}
+                className="p-2 text-slate-400 hover:text-blue-600 bg-slate-50 hover:bg-blue-50 rounded-lg transition-colors"
+                title="Cập nhật Key"
+              >
+                <Settings className="w-4 h-4" />
+              </button>
+            </div>
+            
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 mb-4">
+              <p className="text-xs text-slate-500 mb-1 font-semibold uppercase">API Key (Masked)</p>
+              <p className="font-mono text-sm text-slate-700 tracking-wider">{provider.keyPrefix}</p>
+            </div>
+
+            <div className="flex justify-between items-center text-xs text-slate-500 border-t border-slate-100 pt-4">
+              <span>Lần dùng cuối: <strong className="text-slate-700">{provider.lastUsed}</strong></span>
+              <span>Độ trễ (Ping): <strong className="text-green-600">{provider.latency}</strong></span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
