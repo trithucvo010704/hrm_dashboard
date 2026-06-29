@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VTT HRM Dashboard
 
-## Getting Started
+App này là dashboard nội bộ cho HR/Admin của hệ thống VTT Careers HRM.
 
-First, run the development server:
+## Vai Trò
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Quản lý đăng nhập doanh nghiệp.
+- Xem dashboard tuyển dụng.
+- Quản lý jobs, applications và pipeline ứng viên.
+- Vận hành Social RPA, campaign, social targets và worker devices.
+- Cấu hình AI providers, email templates và self-healing.
+- Gọi các agent backend như JD Writer, Social Poster, Interview Scheduler và Agent Core.
+
+Không dùng repo này làm career site public cho ứng viên. Career site nằm ở `../vtt-public-portal`.
+
+## Chạy Local
+
+Port đề xuất:
+
+- Backend Spring Boot: `http://localhost:8080` hoặc `http://localhost:8081`
+- Worker local sidecar: `http://localhost:3000`
+- Dashboard: `http://localhost:3001`
+
+Env thường dùng:
+
+```powershell
+NEXT_PUBLIC_API_URL=http://localhost:8080
+NEXT_PUBLIC_WORKER_URL=http://localhost:3000
+NEXT_PUBLIC_USE_MOCKS=false
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Chạy app:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```powershell
+npm run dev -- --port 3001
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Kiểm tra kỹ thuật:
 
-## Learn More
+```powershell
+npm run lint
+npm run build
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Contract API
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Dashboard có hai wrapper chính:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `fetchData<T>()`: dùng cho `BaseResponse`.
+- `fetchAgentData<T>()`: dùng cho `AgentResponse`.
 
-## Deploy on Vercel
+Quy tắc:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `/base/**` dùng `fetchData`.
+- `/api/social-targets/**` dùng `fetchData`.
+- `/api/job-campaigns/**` dùng `fetchData`.
+- `/api/worker-devices/**` dùng `fetchData`.
+- `/api/agent/**` dùng `fetchAgentData`, trừ ngoại lệ bên dưới.
+- `GET /api/agent/social/interactions` dùng `fetchData` vì backend trả `BaseResponse`.
+- Worker sidecar `http://localhost:3000` là Node process riêng, được unwrap linh hoạt trong `worker-device.service.ts`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Backend contract chi tiết nằm ở:
+
+- `../../DATN_backend/docs/API_CONTRACT.md`
+- `../../DATN_backend/docs/FE_INTEGRATION_GUIDE.md`
+
+## Mock Mode
+
+Mock vẫn được giữ để demo offline và dựng golden state.
+
+Bật mock:
+
+```powershell
+NEXT_PUBLIC_USE_MOCKS=true
+```
+
+Mock registry nằm ở:
+
+- `src/mocks/mock-response-registry.ts`
+
+API client chính vẫn ở:
+
+- `src/lib/api.ts`
+
+## Cấu Trúc Chính
+
+- `src/app/dashboard`: route dashboard.
+- `src/components`: UI theo domain.
+- `src/lib/services`: nơi duy nhất page/component nên gọi backend.
+- `src/lib/types`: DTO/type theo domain.
+- `src/mocks`: mock data và mock response registry.
+
+## Nguyên Tắc Khi Sửa
+
+- Đọc backend DTO/controller thật trước khi sửa payload hoặc response type.
+- Không gọi backend trực tiếp từ component nếu đã có service.
+- Không thêm fallback response kiểu `data ?? payload ?? body` cho backend Spring Boot.
+- Không xóa mock nếu chưa có quyết định riêng.
