@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PublicHeader } from '@/components/Layout/PublicHeader';
 import { PublicFooter } from '@/components/Layout/PublicFooter';
@@ -12,42 +12,8 @@ const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [tab, setTab] = useState<'standard' | 'dev'>('standard');
-  const [businesses, setBusinesses] = useState<{ id: string; companyName: string; email: string }[]>([]);
-  const [selectedBusiness, setSelectedBusiness] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (tab === 'dev' && businesses.length === 0) {
-      AuthService.getDevBusinesses()
-        .then((data) => {
-          if (data && data.length > 0) {
-            setBusinesses(data);
-            setSelectedBusiness(data[0].id);
-          }
-        })
-        .catch((err) => {
-          console.error("Failed to load dev businesses", err);
-        });
-    }
-  }, [tab, businesses.length]);
-
-  const handleDevLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedBusiness) return;
-    
-    setIsLoading(true);
-    setError('');
-    try {
-      await AuthService.loginDev({ businessId: selectedBusiness });
-      router.push('/dashboard');
-    } catch (err: unknown) {
-      setError((err as Error)?.message || 'Dev Login failed');
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
     if (!credentialResponse.credential) return;
@@ -81,22 +47,6 @@ export default function LoginPage() {
                 <h1 className="text-3xl font-bold tracking-tight text-on-surface mb-2">Welcome Back</h1>
                 <p className="text-base text-text-muted">Enter your credentials to access your career cockpit.</p>
               </div>
-              
-              {/* Tabs */}
-              <div className="flex border-b border-outline-variant mb-8">
-                <button 
-                  className={`flex-1 pb-4 text-sm font-semibold tracking-wide border-b-2 transition-all ${tab === 'standard' ? 'border-primary-container text-primary-container' : 'border-transparent text-text-muted hover:text-on-surface'}`}
-                  onClick={() => setTab('standard')}
-                >
-                  Standard Login
-                </button>
-                <button 
-                  className={`flex-1 pb-4 text-sm font-semibold tracking-wide border-b-2 transition-all ${tab === 'dev' ? 'border-primary-container text-primary-container' : 'border-transparent text-text-muted hover:text-on-surface'}`}
-                  onClick={() => setTab('dev')}
-                >
-                  Dev Token Login
-                </button>
-              </div>
 
               {error && (
                 <div className="mb-4 p-3 rounded bg-error/10 text-error text-sm text-center">
@@ -104,71 +54,26 @@ export default function LoginPage() {
                 </div>
               )}
               
-              {/* Standard Login Form */}
-              {tab === 'standard' && (
-                <div className="space-y-6">
-                  <form className="space-y-4 block">
-                    <div className="space-y-2">
-                      <label className="text-sm font-semibold tracking-wide text-on-surface-variant block">Email Address</label>
-                      <input className="w-full h-12 px-4 rounded-lg login-input text-on-surface bg-white/50" placeholder="name@company.com" type="email" disabled />
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex justify-between">
-                        <label className="text-sm font-semibold tracking-wide text-on-surface-variant block">Password</label>
+              <div className="space-y-6">
+                <div className="pt-2 flex flex-col items-center gap-4">
+                  <p className="text-sm font-medium text-text-muted">Continue with your company Google account</p>
+                  <div className="flex justify-center w-full">
+                    {isLoading ? (
+                      <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full"></div>
+                    ) : GOOGLE_CLIENT_ID ? (
+                      <GoogleLogin
+                        onSuccess={handleGoogleSuccess}
+                        onError={() => setError('Google Login Failed')}
+                        useOneTap
+                      />
+                    ) : (
+                      <div className="rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">
+                        Google OAuth client ID is not configured.
                       </div>
-                      <input className="w-full h-12 px-4 rounded-lg login-input text-on-surface bg-white/50" placeholder="••••••••" type="password" disabled />
-                    </div>
-                    <button className="w-full h-12 bg-surface-variant text-text-muted text-sm font-semibold tracking-wide rounded-lg cursor-not-allowed mt-4" type="button" disabled>
-                      Log In (Disabled)
-                    </button>
-                  </form>
-                  
-                  <div className="pt-6 border-t border-outline-variant flex flex-col items-center gap-4">
-                    <p className="text-sm font-medium text-text-muted">Or continue with Google</p>
-                    <div className="flex justify-center w-full">
-                      {isLoading ? (
-                        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full"></div>
-                      ) : (
-                        <GoogleLogin
-                          onSuccess={handleGoogleSuccess}
-                          onError={() => setError('Google Login Failed')}
-                          useOneTap
-                        />
-                      )}
-                    </div>
+                    )}
                   </div>
                 </div>
-              )}
-              
-              {/* Dev Token Form */}
-              {tab === 'dev' && (
-                <form className="space-y-4 block" onSubmit={handleDevLogin}>
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold tracking-wide text-on-surface-variant block">Select Dev Business</label>
-                    <select 
-                      className="w-full h-12 px-4 rounded-lg login-input text-on-surface font-mono text-sm"
-                      value={selectedBusiness}
-                      onChange={(e) => setSelectedBusiness(e.target.value)}
-                      disabled={isLoading}
-                    >
-                      <option value="" disabled>Select a business to login</option>
-                      {businesses.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.companyName} ({b.email})
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-xs font-medium text-text-muted mt-2">Use this to bypass OAuth during development.</p>
-                  </div>
-                  <button 
-                    className="w-full h-12 bg-primary-container text-white text-sm font-semibold tracking-wide rounded-lg shadow-lg hover:brightness-110 active:scale-95 transition-all duration-300 pulse-primary mt-4 disabled:opacity-50" 
-                    type="submit"
-                    disabled={isLoading || !selectedBusiness}
-                  >
-                    {isLoading ? 'Authenticating...' : 'Authenticate Token'}
-                  </button>
-                </form>
-              )}
+              </div>
             </GlassCard>
           </section>
           
