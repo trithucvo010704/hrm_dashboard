@@ -49,3 +49,5 @@ screenshots/
 *.log
 *.err.log
 _stitch_exports/
+
+.vercel
