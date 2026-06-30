@@ -8,7 +8,7 @@ import { GlassCard } from '@/components/UI/GlassCard';
 import { GoogleOAuthProvider, GoogleLogin, CredentialResponse } from '@react-oauth/google';
 import { AuthService } from '@/lib/services/auth.service';
 
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
+const GOOGLE_CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '').trim();
 
 export default function LoginPage() {
   const router = useRouter();
