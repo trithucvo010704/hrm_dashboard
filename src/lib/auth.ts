@@ -39,7 +39,7 @@ export const redirectToLogin = () => {
     const loginUrl = `${idSystemUrl}?redirect_uri=${encodeURIComponent(redirectUri)}`;
     window.location.href = loginUrl;
   } else {
-    console.error('Auth configuration missing');
+    window.location.href = '/login';
   }
 };
 

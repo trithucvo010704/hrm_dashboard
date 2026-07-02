@@ -1,13 +1,29 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Header } from "@/components/Layout/Header";
 import { Sidebar } from "@/components/Layout/Sidebar";
 import { SSENotifier } from "@/components/Common/SSENotifier";
+import { getStoredToken } from "@/lib/auth";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!getStoredToken()) {
+      router.replace("/login");
+      return;
+    }
+    setIsCheckingAuth(false);
+  }, [router]);
+
+  if (isCheckingAuth) {
+    return <div className="min-h-screen bg-[#f8f9ff]" />;
+  }
 
   return (
     <div className="min-h-screen bg-[#f8f9ff] bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-[#e6eeff] via-[#f8f9ff] to-[#ffdbca]/20">

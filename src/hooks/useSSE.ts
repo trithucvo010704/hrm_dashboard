@@ -18,31 +18,56 @@ export function useSSE(endpoint: string = '/base/notifications/stream') {
     if (!token) return;
 
     const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
-    // Append token as query parameter because EventSource doesn't support Authorization headers
-    const url = new URL(baseUrl + endpoint);
-    url.searchParams.append('token', token);
+    const controller = new AbortController();
 
-    const eventSource = new EventSource(url.toString());
+    async function connect() {
+      const response = await fetch(baseUrl + endpoint, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'text/event-stream',
+        },
+        signal: controller.signal,
+      });
 
-    eventSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        setNotifications((prev) => [data, ...prev]);
-        // Trigger a custom event for global toasts if needed
-        window.dispatchEvent(new CustomEvent('sse-notification', { detail: data }));
-      } catch (err) {
-        console.error('Failed to parse SSE message', err);
+      if (!response.ok || !response.body) {
+        throw new Error(`SSE connection failed: ${response.status}`);
       }
-    };
 
-    eventSource.onerror = (err) => {
-      console.warn('SSE disconnected, browser will auto-reconnect...', err);
-      // Removed eventSource.close() so the browser handles reconnection automatically.
-      // Removed setError(err) to avoid red overlay for normal timeouts.
-    };
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (!controller.signal.aborted) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split('\n\n');
+        buffer = events.pop() ?? '';
+
+        for (const rawEvent of events) {
+          const dataLine = rawEvent
+            .split('\n')
+            .find((line) => line.startsWith('data:'));
+          if (!dataLine) continue;
+          try {
+            const data = JSON.parse(dataLine.replace(/^data:\s*/, ''));
+            setNotifications((prev) => [data, ...prev]);
+            window.dispatchEvent(new CustomEvent('sse-notification', { detail: data }));
+          } catch (err) {
+            console.error('Failed to parse SSE message', err);
+          }
+        }
+      }
+    }
+
+    connect().catch((err) => {
+      if (!controller.signal.aborted) {
+        console.warn('SSE disconnected', err);
+      }
+    });
 
     return () => {
-      eventSource.close();
+      controller.abort();
     };
   }, [endpoint]);
 
