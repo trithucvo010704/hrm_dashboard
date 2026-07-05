@@ -31,7 +31,13 @@ export default function JobCreationWizard() {
   };
 
   const handleAiSuccess = (jdResponse: JdGenerateResponse) => {
-    const cleanItem = (item: string) => item.replace(/^[-*•]\s*/, '');
+    const cleanItem = (item: string) =>
+      String(item ?? '')
+        .replace(/^\s*#{1,6}\s*/, '')
+        .replace(/^\s*([-•]\s+|\*\s+)+/, '')
+        .replace(/^\s*\d+[.)]\s*/, '')
+        .replace(/\*\*([^*]+)\*\*/g, '$1')
+        .trim();
     const list = (items?: string[] | null) => Array.isArray(items) ? items : [];
     const responsibilities = list(jdResponse.responsibilities);
     const requirements = list(jdResponse.requirements);
