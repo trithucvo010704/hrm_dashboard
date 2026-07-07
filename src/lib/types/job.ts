@@ -82,6 +82,7 @@ export interface JobListItemResponse {
   applyUrl: string | null;
   categoryId: string | null;
   categoryName: string | null;
+  applicationCount?: number | null;
   createdAt: string | null;
 }
 

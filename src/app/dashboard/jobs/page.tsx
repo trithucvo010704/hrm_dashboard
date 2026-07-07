@@ -36,8 +36,8 @@ export default function JobListPage() {
           category: j.categoryName || 'Chung',
           status: j.status === 'ACTIVE' ? 'Hoạt động' : j.status === 'INACTIVE' ? 'Bản nháp' : 'Đã đóng',
           statusColor: j.status === 'ACTIVE' ? 'primary' : j.status === 'INACTIVE' ? 'secondary' : 'error',
-          applications: 0, // TODO: Fetch from application stats
-          applicationTrend: '+0',
+          applications: Number(j.applicationCount ?? 0),
+          applicationTrend: j.applicationCount == null ? 'Chưa có dữ liệu' : `${j.applicationCount} hồ sơ`,
           applicationTrendColor: 'text-muted',
           rounds: j.roundCount || 1,
           icon: 'work',
