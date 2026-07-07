@@ -5,6 +5,7 @@ export type CampaignTargetStatus =
   | 'DISPATCHED'
   | 'PENDING_DEVICE'
   | 'PENDING_WORKER'
+  | 'QUEUED'
   | 'SUCCEEDED'
   | 'FAILED'
   | 'SKIPPED_INACTIVE'

@@ -22,7 +22,7 @@ function formatDate(value?: string | null) {
 function statusClass(status: string) {
   if (status === "PUBLISHED" || status === "SUCCEEDED") return "bg-emerald-100 text-emerald-700";
   if (status === "FAILED") return "bg-rose-100 text-rose-700";
-  if (status.includes("PENDING") || status === "DISPATCHED") return "bg-orange-100 text-[#f97316]";
+  if (status.includes("PENDING") || status === "DISPATCHED" || status === "QUEUED") return "bg-orange-100 text-[#f97316]";
   return "bg-slate-100 text-slate-600";
 }
 
@@ -64,6 +64,17 @@ export default function CampaignDetailPage() {
     return map;
   }, [analytics]);
 
+  const publishAction = useMemo(() => {
+    const targets = campaign?.targets ?? [];
+    const hasTargets = targets.length > 0;
+    const allDone = hasTargets && targets.every((target) => target.status === "SUCCEEDED" || target.status === "SKIPPED_INACTIVE");
+    const hasRetryable = targets.some((target) => ["FAILED", "PENDING_DEVICE", "PENDING_WORKER", "QUEUED", "READY"].includes(target.status));
+    return {
+      disabled: !campaign || allDone || (!hasRetryable && campaign?.status === "PUBLISHED"),
+      label: allDone ? "Completed" : campaign?.status === "PUBLISHED" ? "Retry failed targets" : "Publish",
+    };
+  }, [campaign]);
+
   const handlePublish = async () => {
     if (!campaignId) return;
     setIsPublishing(true);
@@ -103,9 +114,9 @@ export default function CampaignDetailPage() {
               <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
               Làm mới
             </button>
-            <button onClick={() => void handlePublish()} disabled={isPublishing || !campaign} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#f97316] px-5 text-sm font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-[#ea580c] disabled:opacity-60">
+            <button onClick={() => void handlePublish()} disabled={isPublishing || publishAction.disabled} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#f97316] px-5 text-sm font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-[#ea580c] disabled:cursor-not-allowed disabled:opacity-60">
               {isPublishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              Publish
+              {publishAction.label}
             </button>
           </div>
         </div>
