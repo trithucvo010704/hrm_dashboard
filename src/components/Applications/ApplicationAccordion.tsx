@@ -85,20 +85,20 @@ export function ApplicationAccordion({ title, icon, candidates, defaultOpen = fa
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left">
+              <table className="w-full min-w-[920px] table-fixed text-left">
                 <thead>
                   <tr className="text-label-sm text-text-muted border-b border-glass-border">
-                    <th className="pb-4 font-semibold w-1/3">HỌ TÊN</th>
-                    <th className="pb-4 font-semibold w-1/4">EMAIL</th>
-                    <th className="pb-4 font-semibold w-1/5">SỐ ĐIỆN THOẠI</th>
-                    <th className="pb-4 font-semibold w-1/6">TRẠNG THÁI</th>
-                    <th className="pb-4 font-semibold text-right w-24">CV</th>
+                    <th className="w-[280px] pb-4 pr-4 font-semibold">HỌ TÊN</th>
+                    <th className="w-[280px] pb-4 pr-4 font-semibold">EMAIL</th>
+                    <th className="w-[160px] pb-4 pr-4 font-semibold">SỐ ĐIỆN THOẠI</th>
+                    <th className="w-[160px] pb-4 pr-4 font-semibold">TRẠNG THÁI</th>
+                    <th className="w-[96px] pb-4 text-right font-semibold">CV</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-glass-border">
                   {candidates.map(candidate => (
                     <tr key={candidate.id} className="hover:bg-white/20 transition-colors group">
-                      <td className="py-4">
+                      <td className="py-4 pr-4">
                         <div className="flex items-center gap-3">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img 
@@ -106,12 +106,18 @@ export function ApplicationAccordion({ title, icon, candidates, defaultOpen = fa
                             src={candidate.candidateAvatar || 'https://ui-avatars.com/api/?name=' + candidate.candidateFullName} 
                             alt={candidate.candidateFullName}
                           />
-                          <span className="font-label-md text-on-surface font-medium">{candidate.candidateFullName}</span>
+                          <span className="min-w-0 truncate font-label-md text-on-surface font-medium" title={candidate.candidateFullName}>
+                            {candidate.candidateFullName}
+                          </span>
                         </div>
                       </td>
-                      <td className="py-4 text-body-md text-text-muted">{candidate.candidateEmail}</td>
-                      <td className="py-4 text-body-md text-text-muted">{candidate.candidatePhone || '---'}</td>
-                      <td className="py-4">
+                      <td className="py-4 pr-4 text-body-md text-text-muted">
+                        <span className="block truncate" title={candidate.candidateEmail}>{candidate.candidateEmail}</span>
+                      </td>
+                      <td className="py-4 pr-4 text-body-md text-text-muted">
+                        <span className="block truncate" title={candidate.candidatePhone || undefined}>{candidate.candidatePhone || '---'}</span>
+                      </td>
+                      <td className="py-4 pr-4">
                         {getStatusBadge(candidate.status)}
                       </td>
                       <td className="py-4 text-right">
