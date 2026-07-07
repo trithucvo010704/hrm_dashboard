@@ -16,12 +16,12 @@ export default function JobCreationWizard() {
   const [formData, setFormData] = useState<CreateJobRequest>({
     title: 'Senior AI Engineer',
     description: '',
-    location: 'San Francisco, CA (Hybrid)',
-    salaryFrom: 140000,
-    salaryTo: 210000,
+    location: 'TP. Hồ Chí Minh (Hybrid)',
+    salaryFrom: 35,
+    salaryTo: 55,
     workTime: 'Full-time',
     yoe: 5,
-    unit: 'USD',
+    unit: 'VND',
     roundCount: 3,
     categoryId: ''
   });
@@ -43,9 +43,11 @@ export default function JobCreationWizard() {
     const requirements = list(jdResponse.requirements);
     const benefits = list(jdResponse.benefits);
     const skills = list(jdResponse.skills);
+    const hook = jdResponse.hook || '';
     const summary = jdResponse.summary || '';
     // Generate markdown from the AI response
     const markdown = [
+      hook ? `> ${hook}` : '',
       `## Mô tả công việc\n${summary}`,
       responsibilities.length ? `## Trách nhiệm\n${responsibilities.map(r => '- ' + cleanItem(r)).join('\n')}` : '',
       requirements.length ? `## Yêu cầu\n${requirements.map(r => '- ' + cleanItem(r)).join('\n')}` : '',

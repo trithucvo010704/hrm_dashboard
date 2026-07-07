@@ -80,6 +80,7 @@ export interface JdGenerateRequest {
 
 export interface JdGenerateResponse {
   title: string;
+  hook?: string | null;
   summary: string;
   responsibilities: string[];
   requirements: string[];

@@ -5,6 +5,7 @@ import { AiService } from '@/lib/services/ai.service';
 import { JdGenerateResponse } from '@/lib/types/agent';
 import { CreateJobRequest } from '@/lib/types/job';
 import { SseNotification } from '@/hooks/useSSE';
+import { formatSalaryRange } from '@/lib/formatters/salary';
 
 interface AiChatAssistantProps {
   currentData?: CreateJobRequest;
@@ -21,7 +22,7 @@ export function AiChatAssistant({ currentData, onAiSuccess }: AiChatAssistantPro
     {
       id: 2,
       sender: 'user',
-      text: 'Hãy làm nổi bật văn hóa làm việc từ xa và ngân sách học tập hàng năm 5.000 USD.',
+      text: 'Hãy làm nổi bật văn hóa hybrid, ngân sách học tập 10 triệu VNĐ/năm và cơ hội làm sản phẩm AI thật.',
     }
   ]);
   const [inputValue, setInputValue] = useState('');
@@ -58,7 +59,7 @@ export function AiChatAssistant({ currentData, onAiSuccess }: AiChatAssistantPro
         jobType: currentData?.workTime || 'Full-time',
         industry: currentData?.categoryId || 'IT',
         additionalRequirements: inputValue, // Send user prompt as additional requirements
-        salaryRange: currentData?.salaryFrom ? `${currentData.salaryFrom} - ${currentData.salaryTo}` : undefined,
+        salaryRange: formatSalaryRange(currentData?.salaryFrom, currentData?.salaryTo, currentData?.unit),
         location: currentData?.location,
         language: 'vi'
       });

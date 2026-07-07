@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { JobService } from '@/lib/services/job.service';
 import { EditJobModal } from '@/components/Jobs/EditJobModal';
 import { JobResponse } from '@/lib/types/job';
+import { formatSalaryRange } from '@/lib/formatters/salary';
 import ReactMarkdown from 'react-markdown';
 import confetti from 'canvas-confetti';
 
@@ -118,7 +119,7 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
             <div>
               <p className="text-xs font-semibold text-text-muted uppercase mb-1">Mức lương</p>
               <p className="font-bold text-on-surface">
-                {job.salaryFrom && job.salaryTo ? `${job.salaryFrom} - ${job.salaryTo} ${job.unit}` : 'Thỏa thuận'}
+                {formatSalaryRange(job.salaryFrom, job.salaryTo, job.unit)}
               </p>
             </div>
             <div>

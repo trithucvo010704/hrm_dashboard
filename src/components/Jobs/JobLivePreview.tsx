@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { CreateJobRequest } from '@/lib/types/job';
 import ReactMarkdown from 'react-markdown';
+import { formatSalaryRange } from '@/lib/formatters/salary';
 
 interface JobLivePreviewProps {
   data: CreateJobRequest;
@@ -69,7 +70,7 @@ export function JobLivePreview({ data, onChange, onSave, isSaving, className = "
                   </span>
                   <span className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-glass-border shadow-sm">
                     <span className="material-symbols-outlined text-[18px] text-primary">payments</span> 
-                    ${data?.salaryFrom || '0'} - ${data?.salaryTo || '0'}
+                    {formatSalaryRange(data?.salaryFrom, data?.salaryTo, data?.unit)}
                   </span>
                   <span className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-glass-border shadow-sm">
                     <span className="material-symbols-outlined text-[18px] text-primary">schedule</span> 

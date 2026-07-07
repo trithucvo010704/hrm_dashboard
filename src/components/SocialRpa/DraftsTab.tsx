@@ -6,19 +6,9 @@ import { JobService } from "@/lib/services/job.service";
 import { SocialService } from "@/lib/services/social.service";
 import { JobListItemResponse } from "@/lib/types/job";
 import { PostResult } from "@/lib/types/social";
+import { formatSalaryRange } from "@/lib/formatters/salary";
 
 type Platform = "Facebook" | "LinkedIn";
-
-function formatSalary(from: number | null, to: number | null) {
-  if (!from && !to) return "Thỏa thuận";
-  const formatter = new Intl.NumberFormat("vi-VN", {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  });
-  if (from && to) return `${formatter.format(from)} - ${formatter.format(to)}`;
-  if (from) return `Từ ${formatter.format(from)}`;
-  return `Đến ${formatter.format(to ?? 0)}`;
-}
 
 function formatDate(value: string | null) {
   if (!value) return "Chưa xuất bản";
@@ -75,7 +65,7 @@ export default function DraftsTab() {
         jdTitle: detail.title,
         jdContent: detail.description,
         location: detail.location ?? undefined,
-        salary: formatSalary(detail.salaryFrom, detail.salaryTo),
+        salary: formatSalaryRange(detail.salaryFrom, detail.salaryTo, detail.unit),
         applyUrl: detail.applyUrl ?? undefined,
         targetUrls: [platform === "Facebook" ? "https://www.facebook.com/" : "https://www.linkedin.com/feed/"],
         draftOnly: true,
@@ -167,7 +157,7 @@ export default function DraftsTab() {
                           <span>•</span>
                           <span>{job.location ?? "Remote"}</span>
                           <span>•</span>
-                          <span>{formatSalary(job.salaryFrom, job.salaryTo)}</span>
+                          <span>{formatSalaryRange(job.salaryFrom, job.salaryTo, job.unit)}</span>
                           <span>•</span>
                           <span>{formatDate(job.publishedAt)}</span>
                         </div>

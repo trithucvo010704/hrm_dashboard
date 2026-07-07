@@ -37,35 +37,35 @@ export function JobInputForm({ data, onChange, className = "" }: JobInputFormPro
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Địa điểm</label>
+            <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Địa điểm</label>
           <input 
             className="w-full bg-white/60 border border-glass-border rounded-xl px-4 py-2.5 text-sm font-medium focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" 
             type="text" 
             value={data.location || ''}
             onChange={(e) => onChange('location', e.target.value)}
-            placeholder="San Francisco, CA (Hybrid)" 
+            placeholder="TP. Hồ Chí Minh (Hybrid)" 
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Lương Min ($)</label>
+            <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Lương từ (triệu VNĐ/tháng)</label>
             <input 
               className="w-full bg-white/60 border border-glass-border rounded-xl px-4 py-2.5 text-sm font-medium focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" 
               type="number" 
               value={data.salaryFrom || ''}
-              onChange={(e) => onChange('salaryFrom', Number(e.target.value))}
-              placeholder="140000" 
+              onChange={(e) => onChange('salaryFrom', e.target.value ? Number(e.target.value) : null)}
+              placeholder="35" 
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Lương Max ($)</label>
+            <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Lương đến (triệu VNĐ/tháng)</label>
             <input 
               className="w-full bg-white/60 border border-glass-border rounded-xl px-4 py-2.5 text-sm font-medium focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" 
               type="number" 
               value={data.salaryTo || ''}
-              onChange={(e) => onChange('salaryTo', Number(e.target.value))}
-              placeholder="210000" 
+              onChange={(e) => onChange('salaryTo', e.target.value ? Number(e.target.value) : null)}
+              placeholder="55" 
             />
           </div>
         </div>

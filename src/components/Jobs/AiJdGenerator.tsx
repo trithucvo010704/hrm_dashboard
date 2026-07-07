@@ -5,6 +5,7 @@ import { Bot, Loader2, Sparkles, WandSparkles } from "lucide-react";
 import { AiService } from "@/lib/services/ai.service";
 import { JdGenerateResponse } from "@/lib/types/agent";
 import { CreateJobRequest } from "@/lib/types/job";
+import { formatSalaryRange } from "@/lib/formatters/salary";
 
 interface AiJdGeneratorProps {
   currentData: CreateJobRequest;
@@ -35,9 +36,7 @@ export function AiJdGenerator({ currentData, onAiSuccess, className = "" }: AiJd
         industry: currentData.categoryId || "Công nghệ thông tin",
         additionalRequirements: requirements.trim() || undefined,
         existingDescription: currentData.description || undefined,
-        salaryRange: currentData.salaryFrom || currentData.salaryTo
-          ? `${currentData.salaryFrom ?? "Thỏa thuận"} - ${currentData.salaryTo ?? "Thỏa thuận"} ${currentData.unit ?? ""}`.trim()
-          : undefined,
+        salaryRange: formatSalaryRange(currentData.salaryFrom, currentData.salaryTo, currentData.unit),
         location: currentData.location,
         language,
       });
@@ -105,7 +104,7 @@ export function AiJdGenerator({ currentData, onAiSuccess, className = "" }: AiJd
             onChange={(event) => setRequirements(event.target.value)}
             rows={8}
             className="w-full resize-none bg-white border border-glass-border rounded-xl px-4 py-3 text-sm leading-6 outline-none focus:ring-2 focus:ring-[#006398]/20 custom-scrollbar"
-            placeholder="VD: Làm nổi bật văn hóa remote, ngân sách học tập 5.000 USD/năm, ưu tiên kinh nghiệm hệ thống phân tán..."
+            placeholder="VD: Hook mở đầu thật cuốn, tech stack Java/Spring Boot/AI, hybrid ở TP.HCM, 3 vòng phỏng vấn, lương theo triệu VNĐ/tháng..."
           />
         </label>
 

@@ -125,7 +125,7 @@ export function EditJobModal({ job, onClose, onSuccess }: EditJobModalProps) {
                   onChange={handleChange}
                   className="px-4 py-3 rounded-xl border border-glass-border bg-white/50 focus:border-primary outline-none"
                 >
-                  <option value="VND">VND</option>
+                  <option value="VND">VNĐ</option>
                   <option value="USD">USD</option>
                 </select>
               </div>
