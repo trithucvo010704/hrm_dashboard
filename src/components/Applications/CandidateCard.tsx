@@ -11,6 +11,8 @@ interface CandidateCardProps {
 }
 
 export function CandidateCard({ candidate, index, onClick }: CandidateCardProps) {
+  const displayRound = Math.min((candidate.currentRoundIndex ?? 0) + 1, candidate.totalRounds ?? 1);
+  const isFinalStatus = candidate.status === ApplicationStatusEnum.PASS || candidate.status === ApplicationStatusEnum.FAIL;
   // Determine if it should have a colored left border based on status
   const getBorderClass = (status: ApplicationStatusEnum) => {
     switch (status) {
@@ -84,7 +86,7 @@ export function CandidateCard({ candidate, index, onClick }: CandidateCardProps)
 
             <div className="flex items-center justify-between mt-3 pt-2">
               <span className="text-[10px] px-2 py-0.5 rounded bg-primary-container/10 text-primary-container font-bold uppercase tracking-wider truncate max-w-[120px]">
-                {candidate.currentRoundIndex > 0 ? `Vòng ${candidate.currentRoundIndex}/${candidate.totalRounds}` : getStatusString(candidate.status)}
+                {isFinalStatus ? getStatusString(candidate.status) : `Vòng ${displayRound}/${candidate.totalRounds}`}
               </span>
               <div className="flex -space-x-2">
                 {/* Mock interviewers or reviewers */}
