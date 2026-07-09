@@ -10,10 +10,11 @@ interface JobLivePreviewProps {
   onChange: (field: keyof CreateJobRequest, value: unknown) => void;
   onSave: () => void;
   isSaving: boolean;
+  isAiGenerating?: boolean;
   className?: string;
 }
 
-export function JobLivePreview({ data, onChange, onSave, isSaving, className = "" }: JobLivePreviewProps) {
+export function JobLivePreview({ data, onChange, onSave, isSaving, isAiGenerating = false, className = "" }: JobLivePreviewProps) {
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [isEditMode, setIsEditMode] = useState(false);
 
@@ -137,13 +138,13 @@ export function JobLivePreview({ data, onChange, onSave, isSaving, className = "
       <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-white via-white/95 to-transparent flex justify-center pb-8 pointer-events-none">
         <button 
           onClick={onSave}
-          disabled={isSaving}
-          className={`w-full max-w-sm bg-primary text-white font-bold py-4 rounded-xl shadow-[0_8px_30px_rgb(249,115,22,0.3)] hover:shadow-[0_8px_30px_rgb(249,115,22,0.5)] transition-all flex items-center justify-center gap-2 pointer-events-auto ${isSaving ? 'opacity-70' : 'hover:-translate-y-1 active:translate-y-0'}`}
+          disabled={isSaving || isAiGenerating}
+          className={`w-full max-w-sm bg-primary text-white font-bold py-4 rounded-xl shadow-[0_8px_30px_rgb(249,115,22,0.3)] hover:shadow-[0_8px_30px_rgb(249,115,22,0.5)] transition-all flex items-center justify-center gap-2 pointer-events-auto ${isSaving || isAiGenerating ? 'opacity-70 cursor-not-allowed' : 'hover:-translate-y-1 active:translate-y-0'}`}
         >
-          <span className={`material-symbols-outlined ${isSaving ? 'animate-spin' : ''}`}>
-            {isSaving ? 'sync' : 'check_circle'}
+          <span className={`material-symbols-outlined ${isSaving || isAiGenerating ? 'animate-spin' : ''}`}>
+            {isSaving || isAiGenerating ? 'sync' : 'check_circle'}
           </span>
-          {isSaving ? 'Đang tạo...' : 'Tạo Job (Lưu nháp)'}
+          {isAiGenerating ? 'Đợi AI sinh JD...' : isSaving ? 'Đang tạo...' : 'Tạo Job (Lưu nháp)'}
         </button>
       </div>
     </section>

@@ -10,12 +10,13 @@ import { formatSalaryRange } from "@/lib/formatters/salary";
 interface AiJdGeneratorProps {
   currentData: CreateJobRequest;
   onAiSuccess: (data: JdGenerateResponse) => void;
+  onGeneratingChange?: (isGenerating: boolean) => void;
   className?: string;
 }
 
 const levelOptions = ["Intern", "Junior", "Middle", "Senior", "Lead", "Manager"];
 
-export function AiJdGenerator({ currentData, onAiSuccess, className = "" }: AiJdGeneratorProps) {
+export function AiJdGenerator({ currentData, onAiSuccess, onGeneratingChange, className = "" }: AiJdGeneratorProps) {
   const [level, setLevel] = useState("Senior");
   const [language, setLanguage] = useState("vi");
   const [requirements, setRequirements] = useState("");
@@ -25,6 +26,7 @@ export function AiJdGenerator({ currentData, onAiSuccess, className = "" }: AiJd
 
   const handleGenerate = async () => {
     setIsGenerating(true);
+    onGeneratingChange?.(true);
     setMessage(null);
     setError(null);
 
@@ -34,6 +36,7 @@ export function AiJdGenerator({ currentData, onAiSuccess, className = "" }: AiJd
         level,
         jobType: currentData.workTime || "Full-time",
         industry: currentData.categoryId || "Công nghệ thông tin",
+        rawRequest: requirements.trim() || undefined,
         additionalRequirements: requirements.trim() || undefined,
         existingDescription: currentData.description || undefined,
         salaryRange: formatSalaryRange(currentData.salaryFrom, currentData.salaryTo, currentData.unit),
@@ -47,6 +50,7 @@ export function AiJdGenerator({ currentData, onAiSuccess, className = "" }: AiJd
       setError(`Không sinh được JD: ${nextMessage}`);
     } finally {
       setIsGenerating(false);
+      onGeneratingChange?.(false);
     }
   };
 
