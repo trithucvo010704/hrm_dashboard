@@ -3,6 +3,8 @@ export type JobPostStatus = 'ACTIVE' | 'INACTIVE' | 'CLOSED' | 'EXPIRED';
 export interface JobRoundRequest {
   roundIndex: number;
   roundName: string;
+  passFormId?: string | null;
+  failFormId?: string | null;
 }
 
 export interface JobRoundResponse extends JobRoundRequest {
@@ -31,6 +33,7 @@ export interface CreateJobRequest {
   roundCount: number;
   categoryId?: string;
   deadline?: string | null;
+  applyConfirmFormId?: string | null;
   rounds?: JobRoundRequest[];
 }
 
@@ -61,6 +64,7 @@ export interface JobResponse {
   applyUrl: string | null;
   categoryId: string | null;
   categoryName: string | null;
+  applyConfirmFormId: string | null;
   createdAt: string | null;
   updatedAt: string | null;
   rounds: JobRoundResponse[];

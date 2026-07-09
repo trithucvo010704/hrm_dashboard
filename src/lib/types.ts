@@ -33,6 +33,7 @@ export interface DevTokenRequest {
 
 export interface DevTokenResponse {
   accessToken: string;
+  refreshToken?: string;
   businessId: string;
   companyName: string;
   email: string;
@@ -615,6 +616,7 @@ export interface JdGenerateRequest {
   businessId?: string;
   jobId?: string;
   existingDescription?: string;
+  rawRequest?: string;
   keyword: string;
   level: string;
   jobType: string;

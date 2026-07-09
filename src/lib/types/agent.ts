@@ -68,6 +68,7 @@ export interface JdGenerateRequest {
   businessId?: string;
   jobId?: string;
   existingDescription?: string;
+  rawRequest?: string;
   keyword: string;
   level: string;
   jobType: string;
