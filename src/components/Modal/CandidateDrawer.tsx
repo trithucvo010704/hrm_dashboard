@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { ApplicationListItemResponse, ApplicationResponse, ApplicationStatusEnum, RoundResult } from '@/lib/types/application';
 import { ApplicationService } from '@/lib/services/application.service';
-import { X, Mail, Phone, Download, ZoomIn, Lock, Send, Share, MoveRight } from 'lucide-react';
+import { X, Mail, Phone, Download, Lock, Send, Share, MoveRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { InterviewSchedulerModal } from './InterviewSchedulerModal';
+import { getStoredToken } from '@/lib/auth';
 
 interface CandidateDrawerProps {
   isOpen: boolean;
@@ -27,11 +28,38 @@ const getStatusBadge = (status: ApplicationStatusEnum) => {
   }
 };
 
+function resolveAuthenticatedCvUrl(rawUrl: string) {
+  const apiBase = process.env.NEXT_PUBLIC_API_URL;
+  if (!apiBase || typeof window === 'undefined') return rawUrl;
+
+  try {
+    const source = new URL(rawUrl, window.location.origin);
+    const target = new URL(apiBase);
+    const sourceIsLocal = ['localhost', '127.0.0.1'].includes(source.hostname);
+    const targetIsLocal = ['localhost', '127.0.0.1'].includes(target.hostname);
+
+    if (sourceIsLocal && targetIsLocal && source.origin !== target.origin) {
+      source.protocol = target.protocol;
+      source.hostname = target.hostname;
+      source.port = target.port;
+      return source.toString();
+    }
+  } catch {
+    return rawUrl;
+  }
+
+  return rawUrl;
+}
+
 export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerProps) {
   const [showScheduler, setShowScheduler] = useState(false);
   const [detail, setDetail] = useState<ApplicationResponse | null>(null);
   const [cvUrl, setCvUrl] = useState<string | null>(null);
+  const [cvObjectUrl, setCvObjectUrl] = useState<string | null>(null);
+  const [isCvLoading, setIsCvLoading] = useState(false);
+  const [cvLoadError, setCvLoadError] = useState<string | null>(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
+  const [note, setNote] = useState('');
 
   useEffect(() => {
     if (isOpen) {
@@ -48,6 +76,9 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
     if (!isOpen || !candidate) return;
     let mounted = true;
     const candidateId = candidate.id;
+    setDetail(null);
+    setCvUrl(null);
+    setCvLoadError(null);
     async function loadDetail() {
       try {
         const [applicationDetail, cv] = await Promise.all([
@@ -71,19 +102,87 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
     };
   }, [candidate, isOpen]);
 
+  useEffect(() => {
+    let mounted = true;
+    let objectUrl: string | null = null;
+
+    setCvObjectUrl(null);
+    setCvLoadError(null);
+
+    if (!isOpen || !cvUrl) {
+      setIsCvLoading(false);
+      return;
+    }
+
+    async function loadCvBlob() {
+      setIsCvLoading(true);
+      try {
+        const token = getStoredToken();
+        if (!token) {
+          throw new Error('Phiên đăng nhập không còn hợp lệ.');
+        }
+
+        const response = await fetch(resolveAuthenticatedCvUrl(cvUrl as string), {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`Không tải được CV (${response.status}).`);
+        }
+
+        const blob = await response.blob();
+        objectUrl = URL.createObjectURL(blob);
+        if (mounted) {
+          setCvObjectUrl(objectUrl);
+        }
+      } catch (error) {
+        if (mounted) {
+          setCvLoadError(error instanceof Error ? error.message : 'Không tải được CV.');
+        }
+      } finally {
+        if (mounted) {
+          setIsCvLoading(false);
+        }
+      }
+    }
+
+    loadCvBlob();
+
+    return () => {
+      mounted = false;
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [cvUrl, isOpen]);
+
   if (!isOpen || !candidate) return null;
 
   const jobTitle = detail?.jobTitle || candidate.jobTitle || 'Tin tuyển dụng';
   const phone = detail?.candidate.phone || candidate.candidatePhone || '---';
+  const currentRoundIndex = detail?.currentRoundIndex ?? candidate.currentRoundIndex ?? 0;
+  const totalRounds = detail?.totalRounds ?? candidate.totalRounds ?? 1;
+  const displayRound = Math.min(currentRoundIndex + 1, totalRounds);
+  const isFinalRound = displayRound >= totalRounds;
+  const currentStatus = detail?.status ?? candidate.status;
+  const isCompleted = currentStatus === ApplicationStatusEnum.PASS || currentStatus === ApplicationStatusEnum.FAIL;
 
-  const handleReject = async () => {
+  const handleEvaluate = async (result: RoundResult) => {
     setIsEvaluating(true);
     try {
-      await ApplicationService.evaluate(candidate.id, {
-        result: RoundResult.FAIL,
-        note: 'Đánh rớt từ Candidate Drawer',
+      const response = await ApplicationService.evaluate(candidate.id, {
+        result,
+        note: note.trim() || undefined,
       });
-      alert('Đã đánh rớt ứng viên.');
+      if (result === RoundResult.PASS && !response.isCompleted) {
+        alert(`Ứng viên đã qua vòng ${response.evaluatedRoundIndex + 1}. Vòng tiếp theo: ${response.nextRoundName || `Vòng ${(response.nextRoundIndex ?? 0) + 1}`}.`);
+      } else if (result === RoundResult.PASS) {
+        alert('Ứng viên đã trúng tuyển sau vòng cuối.');
+      } else {
+        alert('Ứng viên đã trượt và quy trình đánh giá kết thúc.');
+      }
       onClose();
     } catch (error) {
       console.error(error);
@@ -140,8 +239,8 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
           </div>
           <div className="flex flex-col items-end gap-2">
             <div className="flex gap-2">
-              {getStatusBadge(candidate.status)}
-              <span className="px-3 py-1 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm font-semibold">Vòng {candidate.currentRoundIndex + 1} / {candidate.totalRounds}</span>
+              {getStatusBadge(currentStatus)}
+              <span className="px-3 py-1 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm font-semibold">Vòng {displayRound} / {totalRounds}</span>
             </div>
             <button 
               className="p-2 hover:bg-black/5 rounded-full transition-colors" 
@@ -169,63 +268,45 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
               <div className="flex gap-2">
                 <button
                   onClick={() => {
-                    if (cvUrl) window.open(cvUrl, '_blank', 'noopener,noreferrer');
+                    if (cvObjectUrl) window.open(cvObjectUrl, '_blank', 'noopener,noreferrer');
                   }}
-                  disabled={!cvUrl}
+                  disabled={!cvObjectUrl}
                   className="p-2 bg-white/80 rounded-lg hover:bg-white shadow-sm transition-all flex items-center gap-1 font-label-sm text-label-sm text-on-surface-variant font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Download className="w-4 h-4" /> PDF
                 </button>
-                <button className="p-2 bg-white/80 rounded-lg hover:bg-white shadow-sm transition-all flex items-center gap-1 font-label-sm text-label-sm text-on-surface-variant">
-                  <ZoomIn className="w-4 h-4" />
-                </button>
               </div>
             </div>
-            
-            {/* Structured Resume Layout */}
-            <div className="bg-white p-10 rounded-xl shadow-lg border border-glass-border min-h-[800px] text-on-surface mb-8">
-              <div className="border-b-2 border-primary-container pb-4 mb-8">
-                <h2 className="text-3xl font-bold text-on-surface mb-2">{candidate.candidateFullName}</h2>
-                <p className="text-on-surface-variant leading-relaxed">
-                  Hồ sơ thật đã được ghi nhận cho vị trí {jobTitle}. CV gốc {cvUrl ? 'có thể mở bằng nút PDF phía trên.' : 'chưa được upload hoặc chưa sẵn sàng.'}
-                </p>
-              </div>
-              <div className="grid grid-cols-3 gap-8">
-                <div className="col-span-1 border-r border-glass-border pr-6">
-                  <h4 className="font-bold text-primary-container mb-4 text-label-md uppercase tracking-wide">Chuyên môn</h4>
-                  <ul className="space-y-2 text-sm text-on-surface-variant">
-                    <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 bg-primary-container rounded-full"></span> React / Next.js</li>
-                    <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 bg-primary-container rounded-full"></span> Node.js / Go</li>
-                    <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 bg-primary-container rounded-full"></span> AWS / Kubernetes</li>
-                    <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 bg-primary-container rounded-full"></span> Python / ML-Ops</li>
-                    <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 bg-primary-container rounded-full"></span> PostgreSQL / Redis</li>
-                  </ul>
-                  <h4 className="font-bold text-primary-container mb-4 mt-8 text-label-md uppercase tracking-wide">Học vấn</h4>
-                  <div className="mb-4">
-                    <p className="font-semibold text-on-surface text-sm">Thạc sĩ Khoa học Máy tính</p>
-                    <p className="text-xs text-on-surface-variant mt-1">Đại học Bách Khoa • 2018</p>
-                  </div>
+            <div className="overflow-hidden rounded-xl border border-glass-border bg-white shadow-lg min-h-[800px]">
+              {isCvLoading ? (
+                <div className="flex min-h-[800px] flex-col items-center justify-center gap-3 p-10 text-center text-on-surface-variant">
+                  <Loader2 className="h-10 w-10 animate-spin text-primary-container" />
+                  <h2 className="text-xl font-bold text-on-surface">Đang tải CV</h2>
+                  <p className="max-w-md text-sm leading-6">
+                    Hệ thống đang lấy file CV qua phiên đăng nhập hiện tại.
+                  </p>
                 </div>
-                <div className="col-span-2">
-                  <h4 className="font-bold text-primary-container mb-4 text-label-md uppercase tracking-wide">Kinh nghiệm chuyên môn</h4>
-                  <div className="space-y-6">
-                    <div className="group hover:bg-primary-container/5 hover:scale-[1.01] p-3 -mx-3 rounded-xl transition-all duration-300">
-                      <div className="flex justify-between items-start">
-                        <p className="font-bold text-on-surface">Kỹ sư trưởng @ TechCorp</p>
-                        <p className="text-xs text-on-surface-variant font-medium">2021 — Hiện tại</p>
-                      </div>
-                      <p className="text-sm text-on-surface-variant mt-2 leading-relaxed">Thiết kế công cụ xử lý dữ liệu thời gian thực phục vụ hơn 5 triệu người dùng hàng ngày. Giảm 35% chi phí cơ sở hạ tầng thông qua điều phối container.</p>
-                    </div>
-                    <div className="group hover:bg-primary-container/5 hover:scale-[1.01] p-3 -mx-3 rounded-xl transition-all duration-300">
-                      <div className="flex justify-between items-start">
-                        <p className="font-bold text-on-surface">Lập trình viên cao cấp @ Fintek</p>
-                        <p className="text-xs text-on-surface-variant font-medium">2018 — 2021</p>
-                      </div>
-                      <p className="text-sm text-on-surface-variant mt-2 leading-relaxed">Phát triển API sổ cái cốt lõi với thời gian hoạt động 99,99%. Quản lý đội ngũ 6 kỹ sư tại 3 múi giờ khác nhau.</p>
-                    </div>
-                  </div>
+              ) : cvObjectUrl ? (
+                <iframe
+                  title={`CV của ${candidate.candidateFullName}`}
+                  src={cvObjectUrl}
+                  className="h-[800px] w-full border-0 bg-white"
+                />
+              ) : cvLoadError ? (
+                <div className="flex min-h-[800px] flex-col items-center justify-center gap-3 p-10 text-center text-on-surface-variant">
+                  <Download className="h-10 w-10 text-error" />
+                  <h2 className="text-xl font-bold text-on-surface">Không tải được CV</h2>
+                  <p className="max-w-md text-sm leading-6">{cvLoadError}</p>
                 </div>
-              </div>
+              ) : (
+                <div className="flex min-h-[800px] flex-col items-center justify-center gap-3 p-10 text-center text-on-surface-variant">
+                  <Download className="h-10 w-10 text-text-muted" />
+                  <h2 className="text-xl font-bold text-on-surface">CV chưa sẵn sàng</h2>
+                  <p className="max-w-md text-sm leading-6">
+                    Hồ sơ đã được ghi nhận cho vị trí {jobTitle}, nhưng file CV chưa upload hoặc storage chưa trả URL xem.
+                  </p>
+                </div>
+              )}
             </div>
           </section>
 
@@ -258,7 +339,7 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
                 <div className="relative pl-6 border-l-2 border-primary-container border-dashed">
                   <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-primary-container ring-4 ring-primary-container/30 pulse-orange"></div>
                   <div className="flex flex-col gap-1">
-                    <span className="font-bold text-label-md text-primary-container">Vòng hiện tại: {candidate.currentRoundIndex + 1}/{candidate.totalRounds}</span>
+                    <span className="font-bold text-label-md text-primary-container">Vòng hiện tại: {displayRound}/{totalRounds}</span>
                     <span className="text-xs text-text-muted mt-0.5">Chưa có lịch sử đánh giá.</span>
                   </div>
                 </div>
@@ -275,6 +356,8 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
                 <textarea 
                   className="w-full bg-white/90 border border-glass-border rounded-xl p-3 pb-10 text-sm focus:ring-2 focus:ring-primary-container/50 focus:border-primary-container transition-all h-28 resize-none shadow-inner" 
                   placeholder="Thêm nhận xét đánh giá..."
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
                 />
                 <button className="absolute bottom-2 right-2 p-2 bg-primary-container text-white rounded-lg hover:shadow-lg transition-all active:scale-95">
                   <Send className="w-4 h-4" />
@@ -292,19 +375,26 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
             </button>
           </div>
           <div className="flex items-center gap-3">
-            <button 
-              onClick={handleReject}
-              disabled={isEvaluating}
-              className="px-6 py-2 border-2 border-error/20 text-error font-bold rounded-xl hover:bg-error/5 transition-all text-sm"
+            <button
+              onClick={() => setShowScheduler(true)}
+              className="px-5 py-2.5 border border-glass-border text-on-surface-variant font-bold rounded-xl hover:bg-surface-container transition-all text-sm"
             >
-              {isEvaluating ? 'Đang xử lý...' : 'Đánh Rớt'}
+              Đặt lịch
             </button>
             <button 
-              onClick={() => setShowScheduler(true)}
-              className="px-6 py-2.5 bg-primary-container text-white font-bold rounded-xl shadow-[0_8px_16px_-4px_rgba(249,115,22,0.4)] hover:shadow-[0_12px_20px_-4px_rgba(249,115,22,0.5)] hover:-translate-y-0.5 transition-all active:scale-95 flex items-center gap-2 text-sm"
+              onClick={() => handleEvaluate(RoundResult.FAIL)}
+              disabled={isEvaluating || isCompleted}
+              className="px-6 py-2 border-2 border-error/20 text-error font-bold rounded-xl hover:bg-error/5 transition-all text-sm"
             >
-              Chuyển sang vòng kế tiếp
-              <MoveRight className="w-4 h-4" />
+              {isEvaluating ? 'Đang xử lý...' : 'Fail vòng này'}
+            </button>
+            <button 
+              onClick={() => handleEvaluate(RoundResult.PASS)}
+              disabled={isEvaluating || isCompleted}
+              className="px-6 py-2.5 bg-primary-container text-white font-bold rounded-xl shadow-[0_8px_16px_-4px_rgba(249,115,22,0.4)] hover:shadow-[0_12px_20px_-4px_rgba(249,115,22,0.5)] hover:-translate-y-0.5 transition-all active:scale-95 flex items-center gap-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isFinalRound ? 'Pass vòng cuối' : 'Pass sang vòng sau'}
+              {isFinalRound ? <CheckCircle2 className="w-4 h-4" /> : <MoveRight className="w-4 h-4" />}
             </button>
           </div>
         </footer>
