@@ -1,16 +1,71 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import axios from 'axios';
-import { getStoredToken, redirectToLogin } from './auth';
+import {
+  clearAuthData,
+  getStoredRefreshToken,
+  getStoredToken,
+  redirectToLogin,
+  setAuthData,
+} from './auth';
 import { ApiResponse } from './types/common';
+import { AuthResponse } from './types';
 import { getDashboardMockResponse } from '@/mocks/mock-response-registry';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 // Create a unified Axios instance
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+let refreshPromise: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  const refreshToken = getStoredRefreshToken();
+  if (!refreshToken) return null;
+
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post<ApiResponse<AuthResponse>>(`${API_BASE_URL}/base/auth/refresh-token`, { refreshToken }, {
+        headers: { 'Content-Type': 'application/json' },
+      })
+      .then((response) => {
+        const auth = response.data?.data;
+        if (!auth?.accessToken) return null;
+        setAuthData(auth.accessToken, JSON.stringify(auth.user), auth.refreshToken);
+        return auth.accessToken;
+      })
+      .catch((error) => {
+        console.error('Token refresh failed:', error);
+        clearAuthData();
+        return null;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+}
+
+async function requireAccessToken() {
+  const token = getStoredToken();
+  if (token) return token;
+  return refreshAccessToken();
+}
+
+function shouldRequireAuth(url: string) {
+  return ![
+    '/base/auth/google',
+    '/base/auth/facebook',
+    '/base/auth/refresh-token',
+    '/base/auth/dev-token',
+    '/base/auth/dev-businesses',
+  ].some((publicPath) => url.startsWith(publicPath));
+}
 
 // Interceptor to add Bearer token dynamically
 api.interceptors.request.use(
@@ -29,8 +84,21 @@ api.interceptors.request.use(
 // Interceptor to handle 401 responses globally
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response && error.response.status === 401) {
+  async (error) => {
+    const originalRequest = error.config;
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      shouldRequireAuth(originalRequest.url || '')
+    ) {
+      originalRequest._retry = true;
+      const newToken = await refreshAccessToken();
+      if (newToken) {
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        return api(originalRequest);
+      }
       redirectToLogin();
     }
     return Promise.reject(error);
@@ -73,7 +141,7 @@ export async function apiFetch(url: string, options: any = {}) {
     } as unknown as Response;
   }
 
-  const token = getStoredToken();
+  const token = shouldRequireAuth(cleanedUrl) ? await requireAccessToken() : true;
   if (!token) {
     redirectToLogin();
     return new Promise<Response>(() => {});
@@ -98,6 +166,8 @@ export async function apiFetch(url: string, options: any = {}) {
   } catch (error: any) {
     console.error('apiFetch failed:', error);
     if (error.response && error.response.status === 401) {
+      const newToken = await refreshAccessToken();
+      if (newToken) return apiFetch(cleanedUrl, options);
       redirectToLogin();
       return new Promise<Response>(() => {});
     }
@@ -116,6 +186,12 @@ export async function fetchData<T>(url: string, options: any = {}): Promise<T> {
   }
 
   try {
+    const token = shouldRequireAuth(cleanedUrl) ? await requireAccessToken() : true;
+    if (!token) {
+      redirectToLogin();
+      return new Promise<T>(() => {});
+    }
+
     const headers = getRequestHeaders({ ...options.headers }, options.body);
     const method = options.method || 'GET';
     const data = getRequestData(options.body);
@@ -136,6 +212,8 @@ export async function fetchData<T>(url: string, options: any = {}): Promise<T> {
     }
   } catch (error: any) {
     if (error.response && error.response.status === 401) {
+      const newToken = await refreshAccessToken();
+      if (newToken) return fetchData<T>(cleanedUrl, options);
       redirectToLogin();
       return new Promise<T>(() => {});
     }
@@ -151,6 +229,12 @@ export async function fetchAgentData<T>(url: string, options: any = {}): Promise
   const cleanedUrl = url.replace(/\/app\/\/app\//g, '/app/');
   
   try {
+    const token = shouldRequireAuth(cleanedUrl) ? await requireAccessToken() : true;
+    if (!token) {
+      redirectToLogin();
+      return new Promise<T>(() => {});
+    }
+
     const headers = getRequestHeaders({ ...options.headers }, options.body);
     const method = options.method || 'GET';
     const data = getRequestData(options.body);
@@ -171,6 +255,8 @@ export async function fetchAgentData<T>(url: string, options: any = {}): Promise
     }
   } catch (error: any) {
     if (error.response && error.response.status === 401) {
+      const newToken = await refreshAccessToken();
+      if (newToken) return fetchAgentData<T>(cleanedUrl, options);
       redirectToLogin();
       return new Promise<T>(() => {});
     }

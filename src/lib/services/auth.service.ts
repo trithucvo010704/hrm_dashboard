@@ -13,7 +13,7 @@ export class AuthService {
     });
 
     if (response && response.accessToken) {
-      setAuthData(response.accessToken, JSON.stringify(response.user));
+      setAuthData(response.accessToken, JSON.stringify(response.user), response.refreshToken);
     }
     
     return response;
@@ -57,7 +57,7 @@ export class AuthService {
         companyName: response.companyName,
         avatarUrl: ''
       };
-      setAuthData(response.accessToken, JSON.stringify(mockUser));
+      setAuthData(response.accessToken, JSON.stringify(mockUser), response.refreshToken);
     }
 
     return response;
