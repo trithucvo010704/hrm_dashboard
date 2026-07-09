@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { JobService } from '@/lib/services/job.service';
 import { JobResponse, UpdateJobRequest } from '@/lib/types/job';
+import { FormService } from '@/lib/services/form.service';
+import { FormResponse } from '@/lib/types/form';
 
 interface EditJobModalProps {
   job: JobResponse;
@@ -20,8 +22,16 @@ export function EditJobModal({ job, onClose, onSuccess }: EditJobModalProps) {
     description: job.description || '',
     categoryId: job.categoryId || '',
     deadline: job.deadline ? job.deadline.split('T')[0] : '', // Format YYYY-MM-DD
+    applyConfirmFormId: job.applyConfirmFormId || '',
   });
+  const [applyForms, setApplyForms] = useState<FormResponse[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    FormService.getForms('APPLY_CONFIRM')
+      .then(setApplyForms)
+      .catch((error) => console.error('Failed to load apply email forms', error));
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -150,6 +160,21 @@ export function EditJobModal({ job, onClose, onSuccess }: EditJobModalProps) {
                   className="w-1/2 px-4 py-3 rounded-xl border border-glass-border bg-white/50 focus:border-primary outline-none transition-all"
                 />
               </div>
+            </div>
+
+            <div className="space-y-2 md:col-span-2">
+              <label className="text-xs font-semibold text-text-muted uppercase tracking-wider">Email xác nhận khi ứng viên apply</label>
+              <select
+                name="applyConfirmFormId"
+                value={formData.applyConfirmFormId}
+                onChange={handleChange}
+                className="w-full px-4 py-3 rounded-xl border border-glass-border bg-white/50 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all font-medium"
+              >
+                <option value="">Chọn mẫu email xác nhận ứng tuyển...</option>
+                {applyForms.map((form) => (
+                  <option key={form.id} value={form.id}>{form.formName} ({form.templates.length} template)</option>
+                ))}
+              </select>
             </div>
 
             <div className="space-y-2 md:col-span-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, use, useCallback } from 'react';
+import React, { useState, useEffect, use, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { JobService } from '@/lib/services/job.service';
 import { EditJobModal } from '@/components/Jobs/EditJobModal';
@@ -19,6 +19,7 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
   const [isEditing, setIsEditing] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [showConfirmPublish, setShowConfirmPublish] = useState(false);
+  const [publishMessage, setPublishMessage] = useState<string | null>(null);
 
   const fetchJob = useCallback(async () => {
     try {
@@ -38,6 +39,7 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
 
   const handlePublish = async () => {
     setIsPublishing(true);
+    setPublishMessage(null);
     try {
       await JobService.publishJob(id);
       
@@ -65,11 +67,43 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
       fetchJob();
     } catch (error) {
       console.error(error);
-      alert('Đăng tuyển thất bại. Hãy kiểm tra lại vòng phỏng vấn.');
+      setPublishMessage(error instanceof Error ? error.message : 'Đăng tuyển thất bại. Hãy kiểm tra lại cấu hình job.');
     } finally {
       setIsPublishing(false);
     }
   };
+
+  const handleDeleteDraft = async () => {
+    if (!job || job.status !== 'INACTIVE') return;
+    const confirmed = window.confirm('Xóa bản nháp này? Bản nháp chưa publish nên chưa ảnh hưởng ứng viên.');
+    if (!confirmed) return;
+    try {
+      await JobService.deleteJob(job.id);
+      router.push('/dashboard/jobs');
+    } catch (error) {
+      console.error(error);
+      setPublishMessage(error instanceof Error ? error.message : 'Xóa bản nháp thất bại.');
+    }
+  };
+
+  const publishIssues = useMemo(() => {
+    if (!job) return [];
+    const issues: string[] = [];
+    if (!job.title?.trim()) issues.push('Thiếu tiêu đề job.');
+    if (!job.description?.trim()) issues.push('Thiếu nội dung JD.');
+    if (!job.location?.trim()) issues.push('Thiếu địa điểm làm việc.');
+    if (!job.deadline) issues.push('Thiếu hạn nộp hồ sơ.');
+    if (!job.applyConfirmFormId) issues.push('Thiếu mẫu email xác nhận ứng tuyển.');
+    if (!job.rounds?.length) issues.push('Chưa cấu hình vòng tuyển dụng.');
+    if (job.rounds?.length !== job.roundCount) issues.push('Số vòng cấu hình chưa khớp roundCount.');
+    job.rounds?.forEach((round, index) => {
+      const label = round.roundName || `Vòng ${index + 1}`;
+      if (!round.roundName?.trim()) issues.push(`Vòng ${index + 1} thiếu tên.`);
+      if (!round.passFormId) issues.push(`${label} thiếu mẫu email pass.`);
+      if (!round.failFormId) issues.push(`${label} thiếu mẫu email fail.`);
+    });
+    return issues;
+  }, [job]);
 
   if (loading) {
     return <div className="p-12 text-center text-text-muted">Đang tải dữ liệu...</div>;
@@ -82,6 +116,7 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
   const isDraft = job.status === 'INACTIVE';
   const statusColor = isDraft ? 'text-secondary' : job.status === 'ACTIVE' ? 'text-primary' : 'text-error';
   const statusBg = isDraft ? 'bg-secondary/10' : job.status === 'ACTIVE' ? 'bg-primary/10' : 'bg-error/10';
+  const canPublish = isDraft && publishIssues.length === 0;
 
   return (
     <div className="max-w-[1440px] mx-auto py-8 space-y-8">
@@ -101,13 +136,28 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setIsEditing(true)}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl border border-glass-border bg-white/70 backdrop-blur-md shadow-sm text-on-surface font-semibold hover:bg-white transition-all active:scale-95"
-          >
-            <span className="material-symbols-outlined text-[20px]">edit</span>
-            Chỉnh sửa
-          </button>
+          {isDraft ? (
+            <>
+              <button
+                onClick={handleDeleteDraft}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-rose-200 bg-white/70 backdrop-blur-md shadow-sm text-rose-600 font-semibold hover:bg-rose-50 transition-all active:scale-95"
+              >
+                <span className="material-symbols-outlined text-[20px]">delete</span>
+                Xóa nháp
+              </button>
+              <button
+                onClick={() => setIsEditing(true)}
+                className="flex items-center gap-2 px-6 py-2.5 rounded-xl border border-glass-border bg-white/70 backdrop-blur-md shadow-sm text-on-surface font-semibold hover:bg-white transition-all active:scale-95"
+              >
+                <span className="material-symbols-outlined text-[20px]">edit</span>
+                Chỉnh sửa
+              </button>
+            </>
+          ) : (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-500">
+              Job đã publish nên nội dung bị khóa
+            </div>
+          )}
         </div>
       </div>
 
@@ -164,19 +214,41 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
             <div className="bg-gradient-to-br from-primary/10 to-primary/5 p-6 rounded-2xl border border-primary/20 shadow-md relative overflow-hidden">
               <div className="absolute -right-4 -top-4 w-24 h-24 bg-primary/10 rounded-full blur-2xl"></div>
               <h3 className="font-bold text-on-surface text-lg mb-2">Đăng tuyển ngay</h3>
-              <p className="text-sm text-text-muted mb-6">Đưa tin tuyển dụng của bạn tiếp cận hàng ngàn ứng viên tiềm năng.</p>
+              <p className="text-sm text-text-muted mb-4">Tin chỉ publish được khi JD, deadline và email theo vòng đã đủ.</p>
+              {publishMessage && (
+                <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+                  {publishMessage}
+                </div>
+              )}
+              {publishIssues.length > 0 && (
+                <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3">
+                  <p className="text-xs font-black uppercase tracking-wider text-amber-800">Cần hoàn tất trước khi publish</p>
+                  <ul className="mt-2 space-y-1 text-sm font-medium text-amber-800">
+                    {publishIssues.slice(0, 6).map((issue) => (
+                      <li key={issue} className="flex gap-2">
+                        <span>•</span>
+                        <span>{issue}</span>
+                      </li>
+                    ))}
+                    {publishIssues.length > 6 && (
+                      <li className="text-xs font-bold">Còn {publishIssues.length - 6} lỗi khác.</li>
+                    )}
+                  </ul>
+                </div>
+              )}
               
               {!showConfirmPublish ? (
                 <button 
-                  onClick={() => setShowConfirmPublish(true)}
-                  className="w-full py-3 bg-primary text-white font-bold rounded-xl shadow-lg hover:shadow-primary/40 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                  onClick={() => canPublish && setShowConfirmPublish(true)}
+                  disabled={!canPublish}
+                  className="w-full py-3 bg-primary text-white font-bold rounded-xl shadow-lg hover:shadow-primary/40 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
                 >
                   <span className="material-symbols-outlined text-[20px]">rocket_launch</span>
-                  Publish Job
+                  Publish JD
                 </button>
               ) : (
                 <div className="space-y-3 animate-[fade-in_0.2s_ease-out]">
-                  <p className="text-sm font-semibold text-error text-center">Xác nhận đăng tuyển?</p>
+                  <p className="text-sm font-semibold text-error text-center">Publish xong job sẽ bị khóa chỉnh sửa. Xác nhận?</p>
                   <div className="flex gap-2">
                     <button 
                       onClick={() => setShowConfirmPublish(false)}
