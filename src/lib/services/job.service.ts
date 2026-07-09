@@ -4,6 +4,7 @@ import {
   CreateJobRequest,
   CreateJobResponse,
   JobListItemResponse,
+  JobRoundRequest,
   JobResponse,
   JobStatsResponse,
   UpdateJobRequest,
@@ -73,7 +74,13 @@ export class JobService {
     });
   }
 
-  static async updateRounds(id: string, rounds: { roundIndex: number; roundName: string }[]) {
+  static async deleteJob(id: string) {
+    return fetchData<void>(`/base/jobs/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  static async updateRounds(id: string, rounds: JobRoundRequest[]) {
     return fetchData<void>(`/base/jobs/${id}/rounds`, {
       method: 'PUT',
       body: JSON.stringify({ rounds }),
