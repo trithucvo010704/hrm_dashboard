@@ -119,7 +119,7 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
   const canPublish = isDraft && publishIssues.length === 0;
 
   return (
-    <div className="max-w-[1440px] mx-auto py-8 space-y-8">
+    <div className="mx-auto max-w-[1440px] space-y-5 py-4 sm:space-y-6 sm:py-6 lg:space-y-8 lg:py-8">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div>
@@ -165,7 +165,7 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
         {/* Left Column - Main Content */}
         <div className="lg:col-span-2 space-y-6">
           {/* Quick Info Bar */}
-          <div className="bg-surface-container-low p-6 rounded-2xl shadow-sm border border-glass-border grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 gap-4 rounded-2xl border border-glass-border bg-surface-container-low p-6 shadow-sm sm:grid-cols-2 md:grid-cols-4">
             <div>
               <p className="text-xs font-semibold text-text-muted uppercase mb-1">Mức lương</p>
               <p className="font-bold text-on-surface">
@@ -174,7 +174,7 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
             </div>
             <div>
               <p className="text-xs font-semibold text-text-muted uppercase mb-1">Địa điểm</p>
-              <p className="font-bold text-on-surface truncate">{job.location || 'Chưa cập nhật'}</p>
+              <p className="break-words font-bold text-on-surface">{job.location || 'Chưa cập nhật'}</p>
             </div>
             <div>
               <p className="text-xs font-semibold text-text-muted uppercase mb-1">Hình thức</p>

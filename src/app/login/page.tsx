@@ -32,9 +32,9 @@ export default function LoginPage() {
 
   return (
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-      <div className="bg-bg-public text-on-surface antialiased overflow-x-hidden min-h-screen">
+      <div className="flex min-h-screen flex-col overflow-x-hidden bg-bg-public text-on-surface antialiased">
         <PublicHeader />
-        <main className="min-h-screen pt-[64px] flex flex-col md:flex-row bg-dashboard overflow-hidden">
+        <main className="flex flex-1 flex-col overflow-hidden bg-dashboard pt-[64px] md:flex-row">
           {/* Left Side: Login Form */}
           <section className="w-full md:w-1/2 flex items-center justify-center p-4 md:p-10 relative z-10">
             <GlassCard className="w-full max-w-[480px] p-8 relative overflow-hidden">
@@ -64,7 +64,6 @@ export default function LoginPage() {
                       <GoogleLogin
                         onSuccess={handleGoogleSuccess}
                         onError={() => setError('Google Login Failed')}
-                        useOneTap
                       />
                     ) : (
                       <div className="rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">

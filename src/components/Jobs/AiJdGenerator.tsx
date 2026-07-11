@@ -10,13 +10,14 @@ import { formatSalaryRange } from "@/lib/formatters/salary";
 interface AiJdGeneratorProps {
   currentData: CreateJobRequest;
   onAiSuccess: (data: JdGenerateResponse) => void;
+  onTitleChange?: (title: string) => void;
   onGeneratingChange?: (isGenerating: boolean) => void;
   className?: string;
 }
 
 const levelOptions = ["Intern", "Junior", "Middle", "Senior", "Lead", "Manager"];
 
-export function AiJdGenerator({ currentData, onAiSuccess, onGeneratingChange, className = "" }: AiJdGeneratorProps) {
+export function AiJdGenerator({ currentData, onAiSuccess, onTitleChange, onGeneratingChange, className = "" }: AiJdGeneratorProps) {
   const [level, setLevel] = useState("Senior");
   const [language, setLanguage] = useState("vi");
   const [requirements, setRequirements] = useState("");
@@ -73,6 +74,17 @@ export function AiJdGenerator({ currentData, onAiSuccess, onGeneratingChange, cl
       </div>
 
       <div className="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar">
+        {onTitleChange && (
+          <label className="block space-y-1.5">
+            <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Chức danh cần tạo JD</span>
+            <input
+              value={currentData.title}
+              onChange={(event) => onTitleChange(event.target.value)}
+              className="w-full rounded-xl border border-glass-border bg-white px-4 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-[#006398]/20"
+              placeholder="Ví dụ: Senior AI Engineer"
+            />
+          </label>
+        )}
         <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-4 text-sm leading-6 text-[#783200]">
           Nhập thông tin vị trí ở cột trái, thêm yêu cầu đặc biệt ở đây rồi bấm sinh JD. AI sẽ dùng business đang đăng nhập để lấy company context.
         </div>
@@ -101,12 +113,22 @@ export function AiJdGenerator({ currentData, onAiSuccess, onGeneratingChange, cl
           </label>
         </div>
 
+        <button
+          type="button"
+          onClick={handleGenerate}
+          disabled={isGenerating || !currentData.title.trim()}
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#006398] px-4 text-sm font-bold text-white shadow-lg shadow-blue-900/10 transition hover:bg-[#004f7a] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {isGenerating ? "Đang sinh JD..." : "Sinh JD bằng AI"}
+        </button>
+
         <label className="space-y-1.5 block">
           <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Yêu cầu bổ sung cho AI</span>
           <textarea
             value={requirements}
             onChange={(event) => setRequirements(event.target.value)}
-            rows={8}
+            rows={5}
             className="w-full resize-none bg-white border border-glass-border rounded-xl px-4 py-3 text-sm leading-6 outline-none focus:ring-2 focus:ring-[#006398]/20 custom-scrollbar"
             placeholder="VD: Hook mở đầu thật cuốn, tech stack Java/Spring Boot/AI, hybrid ở TP.HCM, 3 vòng phỏng vấn, lương theo triệu VNĐ/tháng..."
           />
@@ -123,15 +145,6 @@ export function AiJdGenerator({ currentData, onAiSuccess, onGeneratingChange, cl
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={handleGenerate}
-          disabled={isGenerating || !currentData.title.trim()}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#006398] px-4 text-sm font-bold text-white shadow-lg shadow-blue-900/10 transition hover:bg-[#004f7a] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-          {isGenerating ? "Đang sinh JD..." : "Sinh JD bằng AI"}
-        </button>
       </div>
     </section>
   );

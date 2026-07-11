@@ -20,6 +20,7 @@ export default function JobCreationWizard() {
   const [passForms, setPassForms] = useState<FormResponse[]>([]);
   const [failForms, setFailForms] = useState<FormResponse[]>([]);
   const [templateLoadError, setTemplateLoadError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [formData, setFormData] = useState<CreateJobRequest>({
     title: 'Senior AI Engineer',
     description: '',
@@ -139,7 +140,7 @@ export default function JobCreationWizard() {
     if (isSubmitting || isAiGenerating) return;
 
     if (!formData.description?.trim()) {
-      alert('Chưa có nội dung JD. Hãy bấm "Sinh JD bằng AI" hoặc nhập mô tả thủ công trong tab Preview trước khi lưu nháp.');
+      setNotice({ type: 'error', text: 'Chưa có nội dung JD. Hãy sinh JD bằng AI hoặc nhập mô tả trước khi lưu.' });
       setActivePanel('preview');
       return;
     }
@@ -154,18 +155,23 @@ export default function JobCreationWizard() {
         roundCount: formData.rounds?.length || formData.roundCount,
       });
       
-      alert('Tạo Job thành công!');
+      setNotice({ type: 'success', text: 'Tạo Job thành công.' });
       router.push('/dashboard/jobs');
     } catch (error: unknown) {
       console.error(error);
-      alert('Có lỗi xảy ra: ' + (error instanceof Error ? error.message : String(error)));
+      setNotice({ type: 'error', text: 'Không tạo được Job: ' + (error instanceof Error ? error.message : String(error)) });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-[calc(100vh-120px)] xl:h-[calc(100vh-120px)] w-full bg-white/40 backdrop-blur-md border border-glass-border rounded-2xl overflow-hidden shadow-xl flex flex-col">
+    <div className="w-full rounded-2xl border border-glass-border bg-white/40 pb-24 shadow-xl backdrop-blur-md md:pb-0">
+      {notice && (
+        <div role={notice.type === 'error' ? 'alert' : 'status'} aria-live="polite" className={`m-4 rounded-xl px-4 py-3 text-sm font-semibold ${notice.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'}`}>
+          {notice.text}
+        </div>
+      )}
       {/* Local Page Header */}
       <div className="border-b border-glass-border bg-white/60 px-4 lg:px-6 py-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between shrink-0">
         <div className="flex flex-wrap items-center gap-3">
@@ -207,12 +213,12 @@ export default function JobCreationWizard() {
         </div>
       </div>
 
-      <section className="border-b border-glass-border bg-white/75 px-4 py-4 lg:px-6">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
+      <details className="border-b border-glass-border bg-white/75 px-4 lg:px-6">
+        <summary className="grid cursor-pointer list-none gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_220px] [&::-webkit-details-marker]:hidden">
           <div>
-            <h3 className="text-sm font-black uppercase tracking-wider text-on-surface">Cấu hình publish</h3>
+            <h3 className="text-sm font-black uppercase tracking-wider text-on-surface">Cấu hình publish (tùy chọn khi lưu nháp)</h3>
             <p className="mt-1 text-xs font-medium text-text-muted">
-              Chọn deadline và bộ email trước khi lưu nháp để publish không bị chặn validate.
+              Hoàn tất deadline và email trước khi publish; bạn vẫn có thể lưu JD nháp trước.
             </p>
           </div>
           {templateLoadError && (
@@ -220,9 +226,9 @@ export default function JobCreationWizard() {
               {templateLoadError}
             </div>
           )}
-        </div>
+        </summary>
 
-        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+        <div className="grid gap-3 pb-4 lg:grid-cols-2">
           <label className="space-y-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">Deadline ứng tuyển</span>
             <input
@@ -241,7 +247,7 @@ export default function JobCreationWizard() {
             >
               <option value="">Chọn mẫu xác nhận apply...</option>
               {applyForms.map((form) => (
-                <option key={form.id} value={form.id}>{form.formName} ({form.templates.length} template)</option>
+                <option key={form.id} value={form.id}>{form.scope === 'SYSTEM' ? '[Hệ thống] ' : '[Công ty] '}{form.formName}</option>
               ))}
             </select>
           </label>
@@ -259,7 +265,7 @@ export default function JobCreationWizard() {
             </button>
           </div>
           {(formData.rounds ?? []).map((round, index) => (
-            <div key={index} className="grid gap-3 rounded-xl border border-glass-border bg-white/80 p-3 sm:grid-cols-[54px_minmax(0,1fr)_40px] 2xl:grid-cols-[54px_minmax(220px,1fr)_minmax(190px,240px)_minmax(190px,240px)_40px]">
+            <div key={index} className="grid gap-3 rounded-xl border border-glass-border bg-white/80 p-3 md:grid-cols-[54px_minmax(180px,1fr)_minmax(150px,1fr)_minmax(150px,1fr)_40px]">
               <div className="grid h-10 place-items-center rounded-lg bg-primary/10 text-sm font-black text-primary">
                 {index + 1}
               </div>
@@ -272,28 +278,28 @@ export default function JobCreationWizard() {
               <select
                 value={round.passFormId ?? ''}
                 onChange={(event) => updateRound(index, { passFormId: event.target.value || null })}
-                className="h-10 rounded-lg border border-glass-border bg-white px-3 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary/20 sm:col-start-2 2xl:col-start-auto"
+                className="h-10 rounded-lg border border-glass-border bg-white px-3 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="">Email PASS...</option>
                 {passForms.map((form) => (
-                  <option key={form.id} value={form.id}>{form.formName}</option>
+                  <option key={form.id} value={form.id}>{form.scope === 'SYSTEM' ? '[Hệ thống] ' : '[Công ty] '}{form.formName}</option>
                 ))}
               </select>
               <select
                 value={round.failFormId ?? ''}
                 onChange={(event) => updateRound(index, { failFormId: event.target.value || null })}
-                className="h-10 rounded-lg border border-glass-border bg-white px-3 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary/20 sm:col-start-2 2xl:col-start-auto"
+                className="h-10 rounded-lg border border-glass-border bg-white px-3 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="">Email FAIL...</option>
                 {failForms.map((form) => (
-                  <option key={form.id} value={form.id}>{form.formName}</option>
+                  <option key={form.id} value={form.id}>{form.scope === 'SYSTEM' ? '[Hệ thống] ' : '[Công ty] '}{form.formName}</option>
                 ))}
               </select>
               <button
                 type="button"
                 onClick={() => removeRound(index)}
                 disabled={(formData.rounds?.length ?? 0) <= 1}
-                className="grid h-10 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 sm:col-start-3 sm:row-start-1 2xl:col-start-auto 2xl:row-start-auto"
+                className="grid h-10 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30"
                 title="Xóa vòng"
               >
                 ×
@@ -301,29 +307,38 @@ export default function JobCreationWizard() {
             </div>
           ))}
         </div>
-      </section>
+      </details>
 
-      {/* 3-Column Layout */}
-      <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 overflow-hidden min-h-0">
+      {/* Tablet/mobile show one intentional step. Desktop keeps AI and form together, with a sticky preview. */}
+      <div className="grid grid-cols-1 gap-4 p-3 sm:p-4 xl:grid-cols-12 xl:items-start xl:gap-6 xl:p-6">
+        <div className="space-y-4 xl:col-span-7">
+          <AiJdGenerator
+            currentData={formData}
+            onAiSuccess={handleAiSuccess}
+            onTitleChange={(title) => handleFieldChange('title', title)}
+            onGeneratingChange={setIsAiGenerating}
+            className={`${activePanel === 'ai' ? 'flex' : 'hidden'} xl:flex`}
+          />
         <JobInputForm
           data={formData}
           onChange={handleFieldChange}
-          className={`${activePanel === 'details' ? 'block' : 'hidden'} xl:block xl:col-span-3`}
+          className={`${activePanel === 'details' ? 'block' : 'hidden'} xl:block`}
         />
-        <AiJdGenerator
-          currentData={formData}
-          onAiSuccess={handleAiSuccess}
-          onGeneratingChange={setIsAiGenerating}
-          className={`${activePanel === 'ai' ? 'flex' : 'hidden'} xl:flex xl:col-span-4`}
-        />
+        </div>
         <JobLivePreview
           data={formData}
           onChange={handleFieldChange}
           onSave={handleSaveDraft}
           isSaving={isSubmitting}
           isAiGenerating={isAiGenerating}
-          className={`${activePanel === 'preview' ? 'flex' : 'hidden'} xl:flex xl:col-span-5`}
+          className={`${activePanel === 'preview' ? 'flex' : 'hidden'} xl:sticky xl:top-24 xl:flex xl:col-span-5 xl:max-h-[calc(100vh-7rem)]`}
         />
+      </div>
+      <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-3 border-t border-slate-200 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.12)] backdrop-blur md:hidden">
+        <button type="button" onClick={() => setActivePanel('ai')} className="min-h-11 rounded-xl border border-orange-700 px-4 text-sm font-bold text-orange-800">AI JD</button>
+        <button type="button" onClick={() => void handleSaveDraft()} disabled={isSubmitting || isAiGenerating} className="min-h-11 rounded-xl bg-orange-700 px-4 text-sm font-bold text-white disabled:opacity-50">
+          {isSubmitting ? 'Đang lưu...' : 'Lưu nháp'}
+        </button>
       </div>
     </div>
   );

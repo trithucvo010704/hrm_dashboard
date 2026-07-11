@@ -19,7 +19,7 @@ export function JobLivePreview({ data, onChange, onSave, isSaving, isAiGeneratin
   const [isEditMode, setIsEditMode] = useState(false);
 
   return (
-    <section className={`bg-[#f8f9fc] h-full relative flex flex-col overflow-hidden min-h-0 ${className}`}>
+    <section className={`bg-[#f8f9fc] min-h-[460px] relative flex flex-col overflow-hidden ${className}`}>
       {/* Top action bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-5 lg:p-8 pb-4 shrink-0">
         <div className="flex flex-wrap items-center gap-3">
@@ -34,12 +34,18 @@ export function JobLivePreview({ data, onChange, onSave, isSaving, isAiGeneratin
         </div>
         <div className="flex items-center gap-2">
           <button 
+            type="button"
+            aria-label="Xem trước giao diện desktop"
+            title="Desktop"
             onClick={() => setViewMode('desktop')}
             className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all ${viewMode === 'desktop' ? 'border-2 border-primary text-primary bg-white shadow-sm' : 'text-text-muted hover:bg-white hover:shadow-sm'}`}
           >
             <span className="material-symbols-outlined">desktop_windows</span>
           </button>
           <button 
+            type="button"
+            aria-label="Xem trước giao diện mobile"
+            title="Mobile"
             onClick={() => setViewMode('mobile')}
             className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all ${viewMode === 'mobile' ? 'border-2 border-primary text-primary bg-white shadow-sm' : 'text-text-muted hover:bg-white hover:shadow-sm'}`}
           >
@@ -135,7 +141,7 @@ export function JobLivePreview({ data, onChange, onSave, isSaving, isAiGeneratin
         </div>
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-white via-white/95 to-transparent flex justify-center pb-8 pointer-events-none">
+      <div className="sticky bottom-0 left-0 right-0 p-4 sm:p-6 bg-gradient-to-t from-white via-white/95 to-transparent flex justify-center pb-4 sm:pb-8 pointer-events-none">
         <button 
           onClick={onSave}
           disabled={isSaving || isAiGenerating}
