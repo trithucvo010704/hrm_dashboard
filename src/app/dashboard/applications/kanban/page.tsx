@@ -18,6 +18,7 @@ export default function ApplicationsKanbanPage() {
   const [keyword, setKeyword] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadApplications = useCallback(async () => {
     try {
@@ -60,7 +61,7 @@ export default function ApplicationsKanbanPage() {
 
   const handleStatusChange = async (candidateId: string, newStatus: ApplicationStatusEnum) => {
     if (newStatus !== ApplicationStatusEnum.PASS && newStatus !== ApplicationStatusEnum.FAIL) {
-      alert('Backend hiện xử lý chuyển vòng qua đánh giá PASS/FAIL. Hãy mở hồ sơ để đặt lịch hoặc đánh giá.');
+      setFeedback('Hãy mở hồ sơ để đánh giá PASS/FAIL theo đúng vòng tuyển dụng.');
       loadApplications();
       return;
     }
@@ -72,14 +73,15 @@ export default function ApplicationsKanbanPage() {
       await loadApplications();
     } catch (err) {
       console.error(err);
-      alert('Không cập nhật được trạng thái ứng viên.');
+      setFeedback('Không cập nhật được trạng thái ứng viên.');
       loadApplications();
     }
   };
 
   return (
-    <section className="flex-1 flex flex-col p-3 sm:p-5 lg:p-8 bg-bg-public overflow-hidden h-full">
+    <section className="flex min-h-[calc(100vh-64px)] flex-1 flex-col bg-bg-public p-3 sm:p-5 lg:p-8">
       <div className="flex flex-col gap-5 mb-6 shrink-0">
+        {feedback && <div role="status" aria-live="polite" className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">{feedback}</div>}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="font-headline-lg text-headline-lg text-on-surface">Quy trình ứng tuyển</h2>
@@ -97,12 +99,14 @@ export default function ApplicationsKanbanPage() {
 
         <div className="grid grid-cols-1 gap-3 rounded-2xl border border-glass-border bg-white/70 p-3 shadow-sm backdrop-blur-md md:grid-cols-[minmax(0,1fr)_220px_180px_auto]">
           <input
+            aria-label="Tìm ứng viên"
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
             placeholder="Tìm tên, email hoặc job..."
             className="h-11 rounded-xl border border-glass-border bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-primary/20"
           />
           <select
+            aria-label="Lọc theo công việc"
             value={selectedJobId}
             onChange={(event) => setSelectedJobId(event.target.value)}
             className="h-11 rounded-xl border border-glass-border bg-white px-3 text-sm font-semibold text-on-surface outline-none focus:ring-2 focus:ring-primary/20"
@@ -113,6 +117,7 @@ export default function ApplicationsKanbanPage() {
             ))}
           </select>
           <select
+            aria-label="Lọc theo trạng thái"
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value)}
             className="h-11 rounded-xl border border-glass-border bg-white px-3 text-sm font-semibold text-on-surface outline-none focus:ring-2 focus:ring-primary/20"
@@ -133,7 +138,7 @@ export default function ApplicationsKanbanPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-hidden">
+      <div className="min-h-[420px] flex-1 overflow-hidden">
         {loading ? (
           <div className="p-8 text-text-muted">Đang tải ứng viên...</div>
         ) : error ? (

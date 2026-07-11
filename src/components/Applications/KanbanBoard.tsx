@@ -15,6 +15,7 @@ export function KanbanBoard({ initialCandidates, onStatusChange, onSelectCandida
   const [candidates, setCandidates] = useState<ApplicationListItemResponse[]>([]);
   // Use state to track if we're mounted to avoid hydration mismatch with dnd
   const [isMounted, setIsMounted] = useState(false);
+  const [mobileStatus, setMobileStatus] = useState<ApplicationStatusEnum>(ApplicationStatusEnum.NEW);
 
   useEffect(() => {
     setIsMounted(true);
@@ -75,10 +76,21 @@ export function KanbanBoard({ initialCandidates, onStatusChange, onSelectCandida
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
-      <div className="flex-1 flex gap-6 overflow-x-auto overflow-y-hidden pb-4 custom-scrollbar h-full min-h-0">
+      <div className="flex h-full min-h-0 flex-1 flex-col gap-3">
+        <div className="grid grid-cols-2 gap-2 md:hidden" role="tablist" aria-label="Lọc ứng viên theo trạng thái">
+          {columns.map((status) => (
+            <button key={status} type="button" role="tab" aria-selected={mobileStatus === status} onClick={() => setMobileStatus(status)} className={`min-h-11 rounded-xl px-3 text-xs font-bold ${mobileStatus === status ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-slate-700'}`}>
+              {status === ApplicationStatusEnum.NEW ? 'Mới' : status === ApplicationStatusEnum.IN_PROCESS ? 'Đang xử lý' : status === ApplicationStatusEnum.PASS ? 'Đạt' : 'Không đạt'} ({candidatesByStatus[status].length})
+            </button>
+          ))}
+        </div>
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-hidden pb-4 md:grid-cols-2 md:overflow-y-auto xl:grid-cols-4">
         {columns.map(status => (
-          <KanbanColumn key={status} status={status} candidates={candidatesByStatus[status]} onSelectCandidate={onSelectCandidate} />
+          <div key={status} className={`${mobileStatus === status ? 'block' : 'hidden'} min-h-0 md:block`}>
+            <KanbanColumn status={status} candidates={candidatesByStatus[status]} onSelectCandidate={onSelectCandidate} />
+          </div>
         ))}
+        </div>
       </div>
     </DragDropContext>
   );

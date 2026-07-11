@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import ApplicationsKanbanPage from './kanban/page';
 
-export default function ApplicationsRedirectPage() {
-  redirect('/dashboard/applications/kanban');
+export default function ApplicationsPage() {
+  return <ApplicationsKanbanPage />;
 }

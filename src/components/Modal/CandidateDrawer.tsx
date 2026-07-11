@@ -52,6 +52,7 @@ function resolveAuthenticatedCvUrl(rawUrl: string) {
 }
 
 export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerProps) {
+  const [activeTab, setActiveTab] = useState<'overview' | 'evaluation' | 'notes'>('overview');
   const [showScheduler, setShowScheduler] = useState(false);
   const [detail, setDetail] = useState<ApplicationResponse | null>(null);
   const [cvUrl, setCvUrl] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
   const [cvLoadError, setCvLoadError] = useState<string | null>(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [note, setNote] = useState('');
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -79,6 +81,8 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
     setDetail(null);
     setCvUrl(null);
     setCvLoadError(null);
+    setActiveTab('overview');
+    setFeedback(null);
     async function loadDetail() {
       try {
         const [applicationDetail, cv] = await Promise.all([
@@ -177,16 +181,15 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
         note: note.trim() || undefined,
       });
       if (result === RoundResult.PASS && !response.isCompleted) {
-        alert(`Ứng viên đã qua vòng ${response.evaluatedRoundIndex + 1}. Vòng tiếp theo: ${response.nextRoundName || `Vòng ${(response.nextRoundIndex ?? 0) + 1}`}.`);
+        setFeedback({ type: 'success', text: `Ứng viên đã qua vòng ${response.evaluatedRoundIndex + 1}. Vòng tiếp theo: ${response.nextRoundName || `Vòng ${(response.nextRoundIndex ?? 0) + 1}`}.` });
       } else if (result === RoundResult.PASS) {
-        alert('Ứng viên đã trúng tuyển sau vòng cuối.');
+        setFeedback({ type: 'success', text: 'Ứng viên đã trúng tuyển sau vòng cuối.' });
       } else {
-        alert('Ứng viên đã trượt và quy trình đánh giá kết thúc.');
+        setFeedback({ type: 'success', text: 'Ứng viên đã trượt và quy trình đánh giá kết thúc.' });
       }
-      onClose();
     } catch (error) {
       console.error(error);
-      alert('Không đánh giá được ứng viên. Có thể vòng hiện tại đã được đánh giá.');
+      setFeedback({ type: 'error', text: 'Không đánh giá được ứng viên. Có thể vòng hiện tại đã được đánh giá.' });
     } finally {
       setIsEvaluating(false);
     }
@@ -214,8 +217,8 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
         `}} />
 
         {/* Header Section */}
-        <header className="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-glass-border">
-          <div className="flex items-center gap-4">
+        <header className="flex flex-col items-start justify-between gap-4 border-b border-glass-border p-4 sm:p-6 md:flex-row md:items-center">
+          <div className="flex min-w-0 items-center gap-4">
             <div className="w-20 h-20 rounded-xl overflow-hidden shadow-lg border-2 border-white flex-shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img 
@@ -227,8 +230,8 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
             <div className="flex flex-col">
               <h1 className="font-headline-md text-headline-md font-bold text-primary-container tracking-tight">{candidate.candidateFullName}</h1>
               <p className="font-label-md text-label-md text-on-surface-variant font-medium">{jobTitle}</p>
-              <div className="flex items-center gap-4 mt-2">
-                <div className="flex items-center gap-1 text-on-surface-variant/80 font-label-sm text-label-sm">
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="flex min-w-0 items-center gap-1 break-all text-on-surface-variant/80 font-label-sm text-label-sm">
                   <Mail className="w-4 h-4" /> {candidate.candidateEmail}
                 </div>
                 <div className="flex items-center gap-1 text-on-surface-variant/80 font-label-sm text-label-sm">
@@ -243,6 +246,8 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
               <span className="px-3 py-1 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm font-semibold">Vòng {displayRound} / {totalRounds}</span>
             </div>
             <button 
+              type="button"
+              aria-label="Đóng hồ sơ ứng viên"
               className="p-2 hover:bg-black/5 rounded-full transition-colors" 
               onClick={onClose}
             >
@@ -252,17 +257,23 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
         </header>
 
         {/* Tabs Navigation */}
-        <nav className="px-6 border-b border-glass-border flex gap-8 shrink-0">
-          <button className="py-4 border-b-2 border-primary-container text-primary-container font-label-md text-label-md font-semibold">Tổng quan</button>
-          <button className="py-4 border-b-2 border-transparent text-on-surface-variant hover:text-primary-container transition-colors font-label-md text-label-md font-medium">Đánh giá</button>
-          <button className="py-4 border-b-2 border-transparent text-on-surface-variant hover:text-primary-container transition-colors font-label-md text-label-md font-medium">Kinh nghiệm</button>
-          <button className="py-4 border-b-2 border-transparent text-on-surface-variant hover:text-primary-container transition-colors font-label-md text-label-md font-medium">Nhận xét</button>
+        <nav role="tablist" aria-label="Thông tin ứng viên" className="flex shrink-0 gap-5 overflow-x-auto border-b border-glass-border px-4 sm:px-6">
+          {([
+            ['overview', 'Tổng quan / CV'],
+            ['evaluation', 'Đánh giá'],
+            ['notes', 'Nhận xét'],
+          ] as const).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`candidate-panel-${id}`} onClick={() => setActiveTab(id)} className={`whitespace-nowrap border-b-2 py-4 text-sm font-semibold ${activeTab === id ? 'border-primary-container text-primary-container' : 'border-transparent text-on-surface-variant hover:text-primary-container'}`}>
+              {label}
+            </button>
+          ))}
         </nav>
+        {feedback && <div role={feedback.type === 'error' ? 'alert' : 'status'} aria-live="polite" className={`mx-4 mt-3 rounded-xl px-4 py-3 text-sm font-semibold sm:mx-6 ${feedback.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'}`}>{feedback.text}</div>}
 
         {/* Main Split Content */}
-        <main className="flex-grow flex overflow-hidden">
+        <main className="flex min-h-0 flex-grow flex-col overflow-hidden md:flex-row">
           {/* Left: CV Viewer */}
-          <section className="flex-grow p-6 overflow-y-auto cv-container bg-surface-container-low/50">
+          <section id="candidate-panel-overview" role="tabpanel" className={`${activeTab === 'overview' ? 'block' : 'hidden'} flex-grow overflow-y-auto bg-surface-container-low/50 p-4 sm:p-6`}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-label-md text-label-md uppercase tracking-widest text-on-surface-variant font-semibold">Sơ yếu lý lịch / CV</h3>
               <div className="flex gap-2">
@@ -277,7 +288,7 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
                 </button>
               </div>
             </div>
-            <div className="overflow-hidden rounded-xl border border-glass-border bg-white shadow-lg min-h-[800px]">
+            <div className="min-h-[60dvh] overflow-hidden rounded-xl border border-glass-border bg-white shadow-lg md:min-h-[800px]">
               {isCvLoading ? (
                 <div className="flex min-h-[800px] flex-col items-center justify-center gap-3 p-10 text-center text-on-surface-variant">
                   <Loader2 className="h-10 w-10 animate-spin text-primary-container" />
@@ -290,7 +301,8 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
                 <iframe
                   title={`CV của ${candidate.candidateFullName}`}
                   src={cvObjectUrl}
-                  className="h-[800px] w-full border-0 bg-white"
+                  onError={() => setCvLoadError('Trình duyệt không thể hiển thị bản xem trước CV.')}
+                  className="h-[70dvh] w-full border-0 bg-white md:h-[800px]"
                 />
               ) : cvLoadError ? (
                 <div className="flex min-h-[800px] flex-col items-center justify-center gap-3 p-10 text-center text-on-surface-variant">
@@ -311,12 +323,12 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
           </section>
 
           {/* Right: Evaluation History & Timeline */}
-          <aside className="w-[300px] lg:w-[350px] shrink-0 border-l border-glass-border flex flex-col bg-white/40">
+          <aside id={`candidate-panel-${activeTab}`} role="tabpanel" className={`${activeTab === 'evaluation' || activeTab === 'notes' ? 'flex' : 'hidden'} min-h-0 w-full flex-1 flex-col bg-white/40 md:w-[350px] md:flex-none md:border-l md:border-glass-border`}>
             <div className="p-6 border-b border-glass-border shrink-0">
               <h3 className="font-label-md text-label-md uppercase tracking-widest text-on-surface-variant font-semibold">Lịch sử</h3>
             </div>
             
-            <div className="flex-grow p-6 overflow-y-auto space-y-8 cv-container">
+            <div className={`${activeTab === 'evaluation' ? 'block' : 'hidden'} flex-grow space-y-8 overflow-y-auto p-6 cv-container`}>
               {detail?.roundHistory?.length ? (
                 detail.roundHistory.map((round) => (
                   <div key={round.id} className="relative pl-6 border-l-2 border-[#6cf8bb]">
@@ -347,7 +359,7 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
             </div>
             
             {/* Notes Input Area */}
-            <div className="p-6 border-t border-glass-border shrink-0 bg-white/50">
+            <div className={`${activeTab === 'notes' ? 'block' : 'hidden'} shrink-0 border-t border-glass-border bg-white/50 p-6`}>
               <div className="flex items-center justify-between mb-3">
                 <span className="font-label-sm text-label-sm font-bold text-on-surface-variant uppercase tracking-wider text-[11px]">GHI CHÚ NỘI BỘ</span>
                 <Lock className="w-4 h-4 text-text-muted" />
@@ -359,7 +371,7 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
                 />
-                <button className="absolute bottom-2 right-2 p-2 bg-primary-container text-white rounded-lg hover:shadow-lg transition-all active:scale-95">
+                <button type="button" aria-label="Lưu nhận xét nội bộ" className="absolute bottom-2 right-2 p-2 bg-primary-container text-white rounded-lg hover:shadow-lg transition-all active:scale-95">
                   <Send className="w-4 h-4" />
                 </button>
               </div>
@@ -368,13 +380,13 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
         </main>
 
         {/* Bottom Actions */}
-        <footer className="p-6 bg-white/90 border-t border-glass-border flex items-center justify-between gap-6 shrink-0">
+        <footer className="grid shrink-0 gap-3 border-t border-glass-border bg-white/90 p-3 sm:p-4 md:flex md:items-center md:justify-between md:p-6">
           <div className="flex items-center gap-4">
             <button className="flex items-center gap-2 px-4 py-2 text-on-surface-variant font-label-md text-sm font-medium hover:bg-surface-container-highest rounded-lg transition-all">
               <Share className="w-4 h-4" /> Chia sẻ hồ sơ
             </button>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:flex md:items-center">
             <button
               onClick={() => setShowScheduler(true)}
               className="px-5 py-2.5 border border-glass-border text-on-surface-variant font-bold rounded-xl hover:bg-surface-container transition-all text-sm"

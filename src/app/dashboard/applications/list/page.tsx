@@ -39,11 +39,11 @@ export default function ApplicationsListPage() {
   }), [candidates]);
 
   return (
-    <section className="flex-1 p-8 bg-bg-public min-h-[calc(100vh-64px)]">
-      <div className="mb-8 flex justify-between items-end">
-        <div>
-          <h2 className="font-headline-lg text-headline-lg text-on-background mb-2">Quy trình ứng tuyển - Dạng danh sách</h2>
-          <div className="flex items-center gap-4">
+    <section className="min-h-[calc(100vh-64px)] flex-1 bg-bg-public p-4 sm:p-6 lg:p-8">
+      <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h2 className="mb-2 break-words font-headline-lg text-headline-lg text-on-background">Quy trình ứng tuyển - Dạng danh sách</h2>
+          <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2 text-text-muted">
               <span className="material-symbols-outlined text-sm">business_center</span>
               <span className="text-label-sm">Tất cả vị trí</span>
@@ -54,8 +54,8 @@ export default function ApplicationsListPage() {
             </div>
           </div>
         </div>
-        <div className="flex gap-3 items-center">
-          <div className="flex gap-2 bg-white/50 p-1 rounded-xl border border-glass-border backdrop-blur-sm shadow-sm mr-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex gap-2 rounded-xl border border-glass-border bg-white/50 p-1 shadow-sm backdrop-blur-sm">
             <Link href="/dashboard/applications/kanban" className="px-4 py-2 rounded-lg text-text-muted hover:bg-white/50 transition-all text-sm font-medium">
               Bảng
             </Link>

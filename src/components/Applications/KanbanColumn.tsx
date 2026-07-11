@@ -28,7 +28,7 @@ export function KanbanColumn({ status, candidates, onSelectCandidate }: KanbanCo
   const config = getStatusConfig(status);
 
   return (
-    <div className="flex-shrink-0 w-[320px] flex flex-col bg-[#F1F5F9]/50 rounded-2xl h-full max-h-full border border-glass-border overflow-hidden">
+    <div className="flex h-full min-h-[360px] w-full flex-col overflow-hidden rounded-2xl border border-glass-border bg-[#F1F5F9]/50 md:min-h-[420px]">
       <div className="glass-header flex items-center justify-between p-4 sticky top-0 rounded-t-2xl border-b border-glass-border z-10 backdrop-blur-md bg-white/70">
         <div className="flex items-center gap-2">
           <span className={`w-2 h-2 rounded-full ${config.color}`}></span>
