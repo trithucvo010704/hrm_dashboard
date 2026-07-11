@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
+    "@fontsource/material-symbols-outlined": "^5.2.45",
     "@hello-pangea/dnd": "^18.0.1",
     "@react-oauth/google": "^0.13.5",
     "axios": "^1.18.1",

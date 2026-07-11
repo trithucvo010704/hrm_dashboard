@@ -125,10 +125,14 @@
   }
   body {
     @apply bg-background text-foreground;
+    overflow-x: hidden;
   }
   html {
     @apply font-sans;
     font-family: 'Inter', sans-serif;
+  }
+  img, svg, video, canvas {
+    max-width: 100%;
   }
 }
 /* VTT Careers Theme */

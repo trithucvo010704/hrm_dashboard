@@ -43,7 +43,7 @@ export default function SettingsPage() {
 
   return (
     <div className="flex-1 overflow-y-auto bg-slate-50 h-full custom-scrollbar">
-      <div className="max-w-[1200px] mx-auto p-8">
+      <div className="mx-auto max-w-[1200px] p-4 sm:p-6 lg:p-8">
         
         {/* Header Section */}
         <header className="mb-8">
@@ -89,7 +89,7 @@ export default function SettingsPage() {
           </aside>
 
           {/* Main Content Area */}
-          <section className="flex-1 bg-white/80 backdrop-blur-md rounded-2xl border border-slate-200 shadow-sm p-8 min-h-[600px]">
+          <section className="min-h-[600px] flex-1 rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8">
             
             {activeTab === "general" && <GeneralTab />}
             {activeTab === "ai-providers" && <AiProvidersTab providers={providers} onOpenUpdateModal={handleOpenUpdateModal} />}

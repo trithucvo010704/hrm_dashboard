@@ -70,7 +70,7 @@ export default function JobListPage() {
   );
 
   return (
-    <div className="max-w-[1440px] mx-auto py-8">
+    <div className="mx-auto max-w-[1440px] py-4 sm:py-6 lg:py-8">
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>

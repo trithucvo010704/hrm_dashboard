@@ -31,6 +31,7 @@ export function Header({ onMenuClick }: HeaderProps) {
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
+              aria-label="Tìm ứng viên hoặc công việc"
               placeholder="Search candidates, jobs..."
               className="w-[min(360px,45vw)] bg-muted/50 pl-9 rounded-xl border-none max-sm:hidden"
             />
@@ -41,15 +42,16 @@ export function Header({ onMenuClick }: HeaderProps) {
             variant="outline" 
             className="rounded-full flex items-center gap-2 border-orange-500/30 text-orange-600 hover:bg-orange-500/10 px-3 sm:px-4"
             onClick={() => setIsAiModalOpen(true)}
+            aria-label="Mở trợ lý AI Scan"
           >
             <Sparkles className="h-4 w-4" />
             <span className="hidden font-semibold text-sm sm:inline">AI Scan</span>
           </Button>
-          <Button variant="ghost" size="icon" className="rounded-full">
+          <Button variant="ghost" size="icon" className="rounded-full" aria-label="Mở thông báo">
             <Bell className="h-5 w-5 text-muted-foreground" />
           </Button>
-          <Link href="/dashboard/jobs/create">
-            <Button className="rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold px-3 sm:px-6 shadow-md hover:shadow-lg transition-all">
+          <Link href="/dashboard/jobs/create" aria-label="Tạo công việc mới">
+            <Button aria-label="Tạo công việc mới" className="rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold px-3 sm:px-6 shadow-md hover:shadow-lg transition-all">
               <Plus className="h-4 w-4 sm:hidden" />
               <span className="hidden sm:inline">+ Create Job</span>
             </Button>

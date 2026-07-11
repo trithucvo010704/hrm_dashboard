@@ -22,7 +22,7 @@ export default function SocialRPAHubPage() {
   const [activeTab, setActiveTab] = useState<SocialRpaTab>("overview");
 
   return (
-    <div className="flex-1 overflow-y-auto bg-slate-50 p-8 h-full custom-scrollbar">
+    <div className="h-full flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6 lg:p-8 custom-scrollbar">
       <div className="max-w-[1440px] mx-auto space-y-8">
 
         <div className="flex justify-between items-end">

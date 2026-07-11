@@ -90,7 +90,7 @@ export default function CampaignDetailPage() {
   };
 
   return (
-    <div className="h-full flex-1 overflow-y-auto bg-slate-50 p-8 custom-scrollbar">
+    <div className="h-full flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6 lg:p-8 custom-scrollbar">
       <div className="mx-auto max-w-[1440px] space-y-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>

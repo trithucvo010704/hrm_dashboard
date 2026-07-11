@@ -104,7 +104,7 @@ export default function RoundsConfiguratorPage({ params }: { params: Promise<{ i
   const canSave = !isSaving && !isLocked && rounds.length > 0;
 
   return (
-    <div className="max-w-[1440px] mx-auto py-8">
+    <div className="mx-auto max-w-[1440px] py-4 sm:py-6 lg:py-8">
       {/* Header Section */}
       <section className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
