@@ -44,4 +44,10 @@ export class FormService {
       method: 'DELETE',
     });
   }
+
+  static cloneSystemForm(formId: string) {
+    return fetchData<FormResponse>(`/base/forms/${formId}/clone`, {
+      method: 'POST',
+    });
+  }
 }

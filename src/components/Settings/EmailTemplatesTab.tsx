@@ -12,7 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { FormService } from "@/lib/services/form.service";
-import { FormResponse, FormType } from "@/lib/types/form";
+import { FormResponse, FormScope, FormType } from "@/lib/types/form";
 
 interface EmailTemplateItem {
   id: string;
@@ -21,6 +21,8 @@ interface EmailTemplateItem {
   type: FormType;
   subject: string;
   content: string;
+  scope: FormScope;
+  editable: boolean;
 }
 
 type EditorMode = "idle" | "edit" | "create";
@@ -59,6 +61,8 @@ function flattenTemplates(forms: FormResponse[]): EmailTemplateItem[] {
       type: form.type,
       subject: template.subject,
       content: template.content,
+      scope: form.scope,
+      editable: form.editable,
     })),
   );
 }
@@ -137,7 +141,7 @@ export default function EmailTemplatesTab() {
   };
 
   const startCreate = () => {
-    const firstForm = forms[0];
+    const firstForm = forms.find((form) => form.editable);
     setMode("create");
     setActiveTemplateId("");
     setNewTemplate({
@@ -158,7 +162,7 @@ export default function EmailTemplatesTab() {
   };
 
   const handleSave = async () => {
-    if (!activeTemplate) return;
+    if (!activeTemplate || !activeTemplate.editable) return;
     if (!subject.trim() || !content.trim()) {
       setMessage({ type: "error", text: "Tiêu đề và nội dung email là bắt buộc." });
       return;
@@ -216,7 +220,7 @@ export default function EmailTemplatesTab() {
   };
 
   const handleDelete = async () => {
-    if (!activeTemplate) return;
+    if (!activeTemplate || !activeTemplate.editable) return;
     const confirmed = window.confirm("Xóa mẫu email này? Hành động này không thể hoàn tác.");
     if (!confirmed) return;
     setIsSaving(true);
@@ -233,12 +237,29 @@ export default function EmailTemplatesTab() {
     }
   };
 
+  const handleCloneSystemTemplate = async () => {
+    if (!activeTemplate || activeTemplate.scope !== "SYSTEM") return;
+    setIsSaving(true);
+    setMessage(null);
+    try {
+      const form = await FormService.cloneSystemForm(activeTemplate.formId);
+      const created = form.templates.find((template) => template.isDefault) ?? form.templates[0];
+      await loadTemplates(created?.id);
+      setMessage({ type: "success", text: "Đã tạo bản sao riêng cho công ty. Bạn có thể chỉnh sửa bản này." });
+    } catch (error) {
+      console.error(error);
+      setMessage({ type: "error", text: "Không thể sao chép mẫu hệ thống." });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const editorSubject = mode === "create" ? newTemplate.subject : subject;
   const editorContent = mode === "create" ? newTemplate.content : content;
 
   return (
-    <div className="grid min-h-[70vh] grid-cols-[320px_minmax(0,1fr)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <aside className="flex min-h-0 flex-col border-r border-slate-200 bg-slate-50/70">
+    <div className="grid min-h-[70vh] grid-cols-1 overflow-visible rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[320px_minmax(0,1fr)] lg:overflow-hidden">
+      <aside className="flex min-h-0 max-h-[420px] flex-col border-b border-slate-200 bg-slate-50/70 lg:max-h-none lg:border-b-0 lg:border-r">
         <div className="border-b border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -298,6 +319,11 @@ export default function EmailTemplatesTab() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="truncate text-sm font-bold text-slate-800">{template.formName}</span>
+                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-black ${
+                          template.scope === "SYSTEM" ? "bg-blue-50 text-blue-700" : "bg-orange-50 text-[#f97316]"
+                        }`}>
+                          {template.scope === "SYSTEM" ? "HỆ THỐNG" : "CÔNG TY"}
+                        </span>
                         <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-black text-slate-500">
                           {FORM_TYPE_LABEL[template.type]}
                         </span>
@@ -337,7 +363,9 @@ export default function EmailTemplatesTab() {
                 {mode === "create" ? "Mẫu email dùng cho job" : activeTemplate?.formName ?? "Mẫu email"}
               </h3>
               <p className="mt-1 text-sm text-slate-500">
-                Các mẫu này sẽ được HR chọn ở bước cấu hình cuối của job và từng vòng tuyển dụng.
+                {activeTemplate?.scope === "SYSTEM"
+                  ? "Mẫu dùng chung chỉ đọc. Sao chép mẫu này để công ty tự chỉnh sửa."
+                  : "Các mẫu này sẽ được HR chọn ở bước cấu hình cuối của job và từng vòng tuyển dụng."}
               </p>
             </div>
             {message && (
@@ -373,7 +401,7 @@ export default function EmailTemplatesTab() {
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 outline-none focus:border-[#f97316]/50 focus:ring-4 focus:ring-orange-500/10"
                 >
                   <option value="">Tạo nhóm mẫu mới</option>
-                  {forms.map((form) => (
+                  {forms.filter((form) => form.editable).map((form) => (
                     <option key={form.id} value={form.id}>
                       {form.formName || FORM_TYPE_LABEL[form.type]} - {FORM_TYPE_LABEL[form.type]}
                     </option>
@@ -418,6 +446,7 @@ export default function EmailTemplatesTab() {
             </label>
             <input
               value={editorSubject}
+              disabled={mode === "edit" && !activeTemplate?.editable}
               onChange={(event) => {
                 if (mode === "create") {
                   setNewTemplate((prev) => ({ ...prev, subject: event.target.value }));
@@ -456,6 +485,7 @@ export default function EmailTemplatesTab() {
             </label>
             <textarea
               value={editorContent}
+              disabled={mode === "edit" && !activeTemplate?.editable}
               onChange={(event) => {
                 if (mode === "create") {
                   setNewTemplate((prev) => ({ ...prev, content: event.target.value }));
@@ -473,21 +503,32 @@ export default function EmailTemplatesTab() {
           <button
             type="button"
             onClick={handleDelete}
-            disabled={mode !== "edit" || !activeTemplate || isSaving}
+            disabled={mode !== "edit" || !activeTemplate?.editable || isSaving}
             className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-bold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Trash2 className="h-4 w-4" />
             Xóa mẫu
           </button>
+          {activeTemplate?.scope === "SYSTEM" ? (
+            <button
+              type="button"
+              onClick={handleCloneSystemTemplate}
+              disabled={isSaving}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#f97316] px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-500/20 transition hover:bg-[#ea580c] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Sao chép cho công ty
+            </button>
+          ) : (
           <button
             type="button"
             onClick={mode === "create" ? handleCreate : handleSave}
-            disabled={isSaving || isLoading}
+            disabled={isSaving || isLoading || (mode === "edit" && !activeTemplate?.editable)}
             className="inline-flex items-center gap-2 rounded-lg bg-[#f97316] px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-500/20 transition hover:bg-[#ea580c] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {mode === "create" ? "Tạo mẫu email" : "Lưu thay đổi"}
           </button>
+          )}
         </div>
       </section>
     </div>
