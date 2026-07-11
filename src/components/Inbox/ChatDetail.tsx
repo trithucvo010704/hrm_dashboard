@@ -1,103 +1,97 @@
 import React from "react";
-import { Bot, User, CheckCircle, ArrowRight, CornerDownRight } from "lucide-react";
-import { SocialInteraction } from "@/lib/types/social";
+import { ArrowLeft, ArrowRight, Bot, CheckCircle, Loader2, User } from "lucide-react";
+import { InteractionMessage, SocialInteraction } from "@/lib/types/social";
 import { format } from "date-fns";
 
 interface ChatDetailProps {
-  interaction: SocialInteraction | null;
+  interaction: SocialInteraction;
+  messages: InteractionMessage[];
+  draft: string;
+  isLoading: boolean;
+  isSending: boolean;
+  error: string | null;
+  onDraftChange: (value: string) => void;
+  onSend: () => void;
+  onBack: () => void;
 }
 
-export default function ChatDetail({ interaction }: ChatDetailProps) {
-  if (!interaction) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center bg-white/40 text-slate-400">
-        <Bot className="w-16 h-16 mb-4 text-slate-200" />
-        <p>Chọn một hội thoại để xem chi tiết</p>
-      </div>
-    );
-  }
-
+export default function ChatDetail({
+  interaction, messages, draft, isLoading, isSending, error,
+  onDraftChange, onSend, onBack,
+}: ChatDetailProps) {
   const displayName = interaction.userName || interaction.guestName || 'Ứng viên';
-  const aiContent = interaction.aiResponse || interaction.aiReply;
-  const updatedAt = interaction.updatedAt || interaction.createdAt;
+  const sourceLabel = interaction.source === 'WEB_QA' ? 'Web Q&A' : 'Bình luận Fanpage';
 
   return (
-    <div className="flex-1 flex flex-col bg-white/60 h-full overflow-hidden relative">
-      {/* Chat Header */}
-      <div className="h-[72px] border-b border-slate-200 px-6 flex items-center justify-between bg-white/40 shrink-0">
-        <div>
-          <h3 className="font-bold text-slate-800 text-lg">{displayName}</h3>
-          <p className="text-xs text-slate-500 flex items-center gap-2">
-            Nguồn: {interaction.source} • ID: {interaction.sourceId}
-          </p>
+    <section className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white/60" aria-label={`Hội thoại với ${displayName}`}>
+      <header className="flex min-h-[72px] shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white/40 px-4 py-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2">
+          <button type="button" onClick={onBack} aria-label="Quay lại danh sách hội thoại" className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-slate-100 md:hidden">
+            <ArrowLeft className="size-5" />
+          </button>
+          <div className="min-w-0">
+            <h3 className="truncate text-lg font-bold text-slate-800">{displayName}</h3>
+            <p className="truncate text-xs text-slate-500">{sourceLabel}{interaction.jobTitle ? ` • ${interaction.jobTitle}` : ''}</p>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <span className={`px-3 py-1 text-xs font-bold rounded-full flex items-center gap-1 ${interaction.isHandled ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-            <CheckCircle className="w-4 h-4" /> 
-            {interaction.isHandled ? 'AI Đã Trả Lời' : 'Chờ Xử Lý'}
-          </span>
-        </div>
+        <span className="hidden shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700 sm:flex">
+          <CheckCircle className="size-4" /> Có AI hỗ trợ
+        </span>
+      </header>
+
+      <div className="flex-1 space-y-5 overflow-y-auto overflow-x-hidden p-4 sm:p-6" aria-live="polite">
+        {isLoading ? (
+          <div className="flex h-full items-center justify-center gap-2 text-sm text-slate-500"><Loader2 className="size-5 animate-spin" /> Đang tải hội thoại...</div>
+        ) : messages.map((message) => {
+          const isHr = message.actorType === 'HR';
+          const isAi = message.actorType === 'AI';
+          return (
+            <article key={message.id} className={`flex min-w-0 gap-3 ${isHr ? 'flex-row-reverse' : ''}`}>
+              <span className={`grid size-9 shrink-0 place-items-center rounded-full ${isHr ? 'bg-slate-800 text-white' : isAi ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
+                {isAi ? <Bot className="size-4" /> : <User className="size-4" />}
+              </span>
+              <div className={`min-w-0 max-w-[85%] ${isHr ? 'text-right' : ''}`}>
+                <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                  <strong className="text-slate-700">{isHr ? 'HR' : isAi ? 'VTT Bot AI' : displayName}</strong>
+                  {message.createdAt && format(new Date(message.createdAt), 'dd/MM/yyyy HH:mm')}
+                </div>
+                <div className={`rounded-2xl border p-3 text-left text-sm leading-relaxed shadow-sm [overflow-wrap:anywhere] ${isHr ? 'border-orange-200 bg-orange-50' : 'border-slate-200 bg-white'}`}>
+                  {message.content}
+                </div>
+                {isHr && message.deliveryStatus !== 'SENT' && (
+                  <p className={`mt-1 text-xs font-semibold ${message.deliveryStatus === 'FAILED' ? 'text-red-700' : 'text-slate-500'}`}>
+                    {message.deliveryStatus === 'FAILED' ? 'Gửi ra kênh thất bại' : 'Chỉ lưu nội bộ'}
+                  </p>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
 
-      {/* Chat Messages */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-6">
-        
-        {/* User Message */}
-        <div className="flex gap-4">
-          <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
-            <User className="w-5 h-5 text-blue-600" />
-          </div>
-          <div className="flex-1">
-            <div className="flex items-baseline gap-2 mb-1">
-              <span className="font-bold text-slate-800">{displayName}</span>
-              <span className="text-xs text-slate-400">{format(new Date(interaction.createdAt), 'dd/MM/yyyy HH:mm')}</span>
-            </div>
-            <div className="bg-white p-4 rounded-2xl rounded-tl-none border border-slate-200 shadow-sm inline-block max-w-[80%]">
-              <p className="text-sm text-slate-700">{interaction.content}</p>
-            </div>
-            {interaction.intentSummary && (
-              <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-                <CornerDownRight className="w-4 h-4" />
-                <span className="bg-slate-100 px-2 py-1 rounded-md">Phân tích ý định: <strong>{interaction.intentSummary}</strong></span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* AI Response */}
-        {aiContent && (
-          <div className="flex gap-4">
-            <div className="w-10 h-10 rounded-full bg-[#f97316]/10 flex items-center justify-center shrink-0">
-              <Bot className="w-5 h-5 text-[#f97316]" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-baseline gap-2 mb-1">
-                <span className="font-bold text-slate-800">VTT Bot AI</span>
-                <span className="text-xs text-slate-400">{format(new Date(updatedAt), 'dd/MM/yyyy HH:mm')}</span>
-              </div>
-              <div className="bg-[#f97316]/5 p-4 rounded-2xl rounded-tl-none border border-[#f97316]/20 shadow-sm inline-block max-w-[80%]">
-                <p className="text-sm text-slate-800 leading-relaxed">{aiContent}</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-      </div>
-
-      {/* Manual Reply Box (Bottom) */}
-      <div className="p-4 bg-white border-t border-slate-200 shrink-0">
+      <footer className="shrink-0 border-t border-slate-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
+        {error && <p role="alert" className="mb-2 text-sm font-semibold text-red-700">{error}</p>}
         <div className="relative">
-          <textarea 
+          <label htmlFor="chat-reply" className="sr-only">Nội dung phản hồi</label>
+          <textarea
             id="chat-reply"
             name="chat-reply"
-            placeholder={interaction.isHandled ? "Thêm phản hồi của bạn..." : "Nhập phản hồi thủ công..."}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-4 pr-12 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#f97316]/30 resize-none h-[60px]"
-          ></textarea>
-          <button className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 bg-[#f97316] text-white rounded-lg flex items-center justify-center hover:bg-[#ea580c] transition-colors">
-            <ArrowRight className="w-4 h-4" />
+            value={draft}
+            onChange={(event) => onDraftChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                onSend();
+              }
+            }}
+            placeholder="Nhập phản hồi... (Ctrl/⌘ + Enter để gửi)"
+            className="h-[72px] w-full resize-none rounded-xl border border-slate-200 bg-slate-50 py-3 pl-4 pr-14 text-sm focus:outline-none focus:ring-2 focus:ring-orange-700/30"
+          />
+          <button type="button" onClick={onSend} disabled={isSending || !draft.trim()} aria-label="Gửi phản hồi" className="absolute right-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg bg-orange-700 text-white transition-colors hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-50">
+            {isSending ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
           </button>
         </div>
-      </div>
-    </div>
+      </footer>
+    </section>
   );
 }

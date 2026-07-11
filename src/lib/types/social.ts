@@ -17,6 +17,18 @@ export interface SocialInteraction {
   updatedAt?: string;
 }
 
+export type InteractionMessageActor = 'CANDIDATE' | 'AI' | 'HR';
+export type InteractionDeliveryStatus = 'INTERNAL_ONLY' | 'PENDING' | 'SENT' | 'FAILED';
+
+export interface InteractionMessage {
+  id: string;
+  actorType: InteractionMessageActor;
+  content: string;
+  deliveryStatus: InteractionDeliveryStatus;
+  createdAt: string;
+  sentAt?: string | null;
+}
+
 export interface PostRequest {
   jobId: string;
   jdContent?: string;

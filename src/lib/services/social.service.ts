@@ -1,5 +1,5 @@
 import { fetchAgentData, fetchData } from '../api';
-import { PostRequest, PostResult, SocialInteraction } from '../types/social';
+import { InteractionMessage, PostRequest, PostResult, SocialInteraction } from '../types/social';
 
 export class SocialService {
   static getInteractions(params: { jobId?: string; page?: number; size?: number } = {}) {
@@ -10,6 +10,17 @@ export class SocialService {
     if (params.jobId) query.set('jobId', params.jobId);
     // This endpoint is under /api/agent/** but returns BaseResponse, not AgentResponse.
     return fetchData<SocialInteraction[]>(`/api/agent/social/interactions?${query.toString()}`);
+  }
+
+  static getInteractionMessages(interactionId: string) {
+    return fetchData<InteractionMessage[]>(`/api/agent/social/interactions/${encodeURIComponent(interactionId)}/messages`);
+  }
+
+  static replyToInteraction(interactionId: string, content: string, clientRequestId: string) {
+    return fetchData<InteractionMessage>(`/api/agent/social/interactions/${encodeURIComponent(interactionId)}/replies`, {
+      method: 'POST',
+      body: JSON.stringify({ content, clientRequestId }),
+    });
   }
 
   static previewPost(request: PostRequest) {
