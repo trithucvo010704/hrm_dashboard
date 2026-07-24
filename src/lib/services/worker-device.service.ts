@@ -33,8 +33,9 @@ export class WorkerDeviceService {
     return response.json() as Promise<WorkerHealth>;
   }
 
-  static async getLocalProfileStatus() {
-    const response = await fetch(`${workerBaseUrl}/worker-profile-status`);
+  static async getLocalProfileStatus(profileKey?: string) {
+    const query = profileKey ? `?profileKey=${encodeURIComponent(profileKey)}` : '';
+    const response = await fetch(`${workerBaseUrl}/worker-profile-status${query}`);
     return response.json() as Promise<WorkerProfileStatus>;
   }
 
@@ -70,9 +71,11 @@ export class WorkerDeviceService {
     return body;
   }
 
-  static async openLocalFacebookProfile() {
+  static async openLocalFacebookProfile(profileKey?: string) {
     const response = await fetch(`${workerBaseUrl}/setup-profile`, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profileKey }),
     });
     const body = await response.json();
     if (!response.ok || body.status === 0) {

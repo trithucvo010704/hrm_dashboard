@@ -1,18 +1,20 @@
 "use client";
 
 import React, { useState } from "react";
-import { BarChart3, Cpu, LayoutDashboard, Plus, Target, WandSparkles } from "lucide-react";
+import { BarChart3, Boxes, Cpu, LayoutDashboard, Plus, Target, WandSparkles } from "lucide-react";
 import OverviewTab from "@/components/SocialRpa/OverviewTab";
 import CampaignsTab from "@/components/SocialRpa/CampaignsTab";
 import TargetsTab from "@/components/SocialRpa/TargetsTab";
 import WorkersTab from "@/components/SocialRpa/WorkersTab";
 import AnalyticsTab from "@/components/SocialRpa/AnalyticsTab";
+import ResourceManagerTab from "@/components/SocialRpa/ResourceManagerTab";
 
-type SocialRpaTab = "overview" | "campaigns" | "targets" | "workers" | "analytics";
+type SocialRpaTab = "overview" | "campaigns" | "resources" | "targets" | "workers" | "analytics";
 
 const tabs: { id: SocialRpaTab; label: string; icon: React.ElementType }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "campaigns", label: "Campaigns", icon: WandSparkles },
+  { id: "resources", label: "Resources", icon: Boxes },
   { id: "targets", label: "Targets", icon: Target },
   { id: "workers", label: "Workers", icon: Cpu },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
@@ -68,6 +70,7 @@ export default function SocialRPAHubPage() {
 
         {activeTab === "overview" && <OverviewTab />}
         {activeTab === "campaigns" && <CampaignsTab onGoTargets={() => setActiveTab("targets")} />}
+        {activeTab === "resources" && <ResourceManagerTab />}
         {activeTab === "targets" && <TargetsTab />}
         {activeTab === "workers" && <WorkersTab />}
         {activeTab === "analytics" && <AnalyticsTab />}
