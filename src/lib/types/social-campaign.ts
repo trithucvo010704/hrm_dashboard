@@ -1,5 +1,18 @@
 export type SocialTargetType = 'FANPAGE' | 'GROUP' | 'WALL' | 'CUSTOM';
 export type CampaignStatus = 'DRAFT' | 'PUBLISHED' | string;
+export type CampaignApprovalMode = 'WHOLE_PLAN' | 'PER_SLOT';
+export type CampaignRevisionStatus = 'DRAFT' | 'IN_REVIEW' | 'APPROVED' | 'SUPERSEDED';
+export type CampaignSlotStatus =
+  | 'DRAFT'
+  | 'SCHEDULED'
+  | 'DISPATCHED'
+  | 'RUNNING'
+  | 'PENDING_APPROVAL'
+  | 'POSTED'
+  | 'VERIFY_FAILED'
+  | 'SUCCEEDED'
+  | 'FAILED'
+  | 'CANCELLED';
 export type CampaignTargetStatus =
   | 'READY'
   | 'DISPATCHED'
@@ -93,6 +106,10 @@ export interface SocialTargetResponse {
   externalId?: string | null;
   active: boolean;
   hasAccessToken: boolean;
+  connectionStatus: 'UNVERIFIED' | 'HEALTHY' | 'DEGRADED' | 'EXPIRED' | 'ERROR' | string;
+  permissionStatus: 'UNKNOWN' | 'ALLOWED' | 'DENIED' | string;
+  readyForCampaign: boolean;
+  readinessMessage?: string | null;
   createdAt?: string | null;
 }
 
@@ -128,9 +145,107 @@ export interface CampaignResponse {
   jobTitle: string;
   name: string;
   status: CampaignStatus;
+  campaignType?: 'MANUAL' | 'ADVERTISING';
+  scheduleStart?: string | null;
+  scheduleEnd?: string | null;
+  timezone?: string | null;
+  postsPerDay?: number | null;
+  approvalStatus?: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+  approvalMode?: CampaignApprovalMode;
   contentTemplate?: string | null;
   publishedAt?: string | null;
   targets: CampaignTargetResponse[];
+}
+
+export interface PostingWindowRequest {
+  daysOfWeek?: string[];
+  startTime: string;
+  endTime: string;
+}
+
+export interface PlanCampaignRequest {
+  scheduleStart: string;
+  scheduleEnd: string;
+  timezone: string;
+  postsPerDay: number;
+  minSpacingMinutes: number;
+  postingWindows: PostingWindowRequest[];
+  excludedDates: string[];
+  socialTargetIds: string[];
+  tone?: string;
+  goal?: string;
+  contentInstructions?: string;
+  mediaAssetId?: string;
+  approvalMode: CampaignApprovalMode;
+}
+
+export interface CampaignPlanSlotResponse {
+  id: string;
+  slotKey: string;
+  socialTargetId: string;
+  targetName: string;
+  scheduledAt: string;
+  content: string;
+  rationale?: string | null;
+  warnings: string[];
+  status: CampaignSlotStatus;
+  trackingUrl?: string | null;
+  sortOrder: number;
+  workerJobId?: string | null;
+  postedUrl?: string | null;
+  lastError?: string | null;
+}
+
+export interface CampaignPlanResponse {
+  campaignId: string;
+  revisionId: string;
+  revisionNumber: number;
+  revisionStatus: CampaignRevisionStatus;
+  approvalMode: CampaignApprovalMode;
+  scheduleStart: string;
+  scheduleEnd: string;
+  timezone: string;
+  postsPerDay: number;
+  warnings: string[];
+  slots: CampaignPlanSlotResponse[];
+}
+
+export interface CampaignLifecycleResponse {
+  campaignId: string;
+  status: string;
+  affectedSlots: number;
+}
+
+export interface CampaignSlotExecutionPreview {
+  campaignId: string;
+  campaignName: string;
+  jobTitle: string;
+  slotId: string;
+  status: CampaignSlotStatus;
+  scheduledAt: string;
+  content: string;
+  trackingUrl?: string | null;
+  targetName: string;
+  targetType: SocialTargetType;
+  targetUrl: string;
+  workerProfileName?: string | null;
+  facebookAccountName?: string | null;
+  workerDeviceName?: string | null;
+  workerJobId?: string | null;
+  postedUrl?: string | null;
+  lastError?: string | null;
+}
+
+export interface CampaignSlotDispatchResult {
+  slotId: string;
+  status: CampaignSlotStatus;
+  workerJobId?: string | null;
+}
+
+export interface CampaignCommentScanResult {
+  slotId: string;
+  workerJobId: string;
+  workerJobStatus: string;
 }
 
 export interface CampaignPublishResponse {
@@ -158,6 +273,20 @@ export interface CampaignAnalyticsResponse {
   applies: number;
   conversionRate: number;
   sources: CampaignSourceAnalyticsResponse[];
+}
+
+export interface CampaignLeadResponse {
+  id: string;
+  status: string;
+  fullName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  sourceCode?: string | null;
+  targetName?: string | null;
+  candidateId?: string | null;
+  applicationId?: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
 }
 
 export interface WorkerJobSnapshot {
