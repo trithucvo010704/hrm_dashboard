@@ -23,6 +23,20 @@ export class SocialService {
     });
   }
 
+  static retryInteractionReply(interactionId: string, messageId: string) {
+    return fetchData<InteractionMessage>(
+      `/api/agent/social/interactions/${encodeURIComponent(interactionId)}/messages/${encodeURIComponent(messageId)}/retry`,
+      { method: 'POST' },
+    );
+  }
+
+  static refreshApplicationReply(interactionId: string) {
+    return fetchData<string>(
+      `/api/agent/social/interactions/${encodeURIComponent(interactionId)}/application-reply/refresh`,
+      { method: 'POST' },
+    );
+  }
+
   static previewPost(request: PostRequest) {
     return fetchAgentData<PostResult>('/api/agent/social/preview', {
       method: 'POST',

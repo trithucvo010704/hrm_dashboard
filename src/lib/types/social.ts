@@ -1,4 +1,4 @@
-export type SocialSource = 'FACEBOOK_COMMENT' | 'FACEBOOK_INBOX' | 'WEB_QA' | string;
+export type SocialSource = 'FACEBOOK_COMMENT' | 'FACEBOOK_GROUP_COMMENT' | 'FACEBOOK_PAGE_COMMENT' | 'FACEBOOK_INBOX' | 'WEB_QA' | string;
 
 export interface SocialInteraction {
   id: string;
@@ -11,6 +11,11 @@ export interface SocialInteraction {
   aiReply?: string;
   intentSummary?: string;
   isHandled?: boolean;
+  classification?: string;
+  handled?: boolean;
+  providerState?: 'ACTIVE' | 'DELETED' | string;
+  providerPostId?: string;
+  parentSourceId?: string;
   jobPostId?: string;
   jobTitle?: string;
   createdAt: string;
@@ -18,7 +23,7 @@ export interface SocialInteraction {
 }
 
 export type InteractionMessageActor = 'CANDIDATE' | 'AI' | 'HR';
-export type InteractionDeliveryStatus = 'INTERNAL_ONLY' | 'PENDING' | 'SENT' | 'FAILED';
+export type InteractionDeliveryStatus = 'INTERNAL_ONLY' | 'PENDING' | 'VERIFYING' | 'SENT' | 'FAILED';
 
 export interface InteractionMessage {
   id: string;
@@ -27,6 +32,9 @@ export interface InteractionMessage {
   deliveryStatus: InteractionDeliveryStatus;
   createdAt: string;
   sentAt?: string | null;
+  providerError?: string | null;
+  workerJobId?: string | null;
+  externalMessageId?: string | null;
 }
 
 export interface PostRequest {
