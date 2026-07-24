@@ -41,6 +41,8 @@ export default function ThreadList({ interactions, activeId, onSelect }: ThreadL
       <div className="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-1">
         {filteredInteractions.map((interaction) => {
           const displayName = interaction.userName || interaction.guestName || 'Ứng viên';
+          const handled = interaction.handled ?? interaction.isHandled ?? false;
+          const classification = interaction.classification ?? interaction.intentSummary;
           return (
           <button 
             type="button"
@@ -63,7 +65,7 @@ export default function ThreadList({ interactions, activeId, onSelect }: ThreadL
               <p className="text-xs text-slate-500 truncate mb-2">{interaction.content}</p>
               
               <div className="flex items-center gap-1">
-                {interaction.isHandled ? (
+                {handled ? (
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
                     <CheckCircle className="w-3 h-3" /> AI Handled
                   </span>
@@ -72,9 +74,9 @@ export default function ThreadList({ interactions, activeId, onSelect }: ThreadL
                     <Clock className="w-3 h-3" /> Cần phản hồi
                   </span>
                 )}
-                {interaction.intentSummary && (
+                {classification && (
                   <span className="inline-flex items-center text-[10px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full truncate max-w-[100px]">
-                    {interaction.intentSummary}
+                    {classification}
                   </span>
                 )}
               </div>
