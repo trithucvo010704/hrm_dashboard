@@ -15,6 +15,8 @@ export default function UnifiedInboxPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadingMessageId, setLoadingMessageId] = useState<string | null>(null);
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [retryingMessageId, setRetryingMessageId] = useState<string | null>(null);
+  const [refreshingSuggestionId, setRefreshingSuggestionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -25,7 +27,9 @@ export default function UnifiedInboxPage() {
     setError(null);
     try {
       const response = await SocialService.getInteractions({ page: 0, size: 50 });
-      const supported = response.filter((item) => item.source === 'WEB_QA' || item.source === 'FACEBOOK_COMMENT');
+      const supported = response.filter((item) => item.source === 'WEB_QA' || [
+        'FACEBOOK_COMMENT', 'FACEBOOK_GROUP_COMMENT', 'FACEBOOK_PAGE_COMMENT',
+      ].includes(item.source));
       setInteractions(supported);
       setActiveId((current) => current && supported.some((item) => item.id === current) ? current : null);
     } catch (refreshError) {
@@ -95,12 +99,47 @@ export default function UnifiedInboxPage() {
     }
   };
 
+  const handleRetry = async (messageId: string) => {
+    if (!activeId || retryingMessageId) return;
+    setRetryingMessageId(messageId);
+    setError(null);
+    try {
+      const updated = await SocialService.retryInteractionReply(activeId, messageId);
+      setMessages((current) => ({
+        ...current,
+        [activeId]: (current[activeId] ?? []).map((message) =>
+          message.id === messageId ? updated : message),
+      }));
+    } catch (retryError) {
+      console.error(retryError);
+      setError('Không thể đưa phản hồi vào lại hàng đợi Worker.');
+    } finally {
+      setRetryingMessageId(null);
+    }
+  };
+
+  const handleRefreshSuggestion = async () => {
+    if (!activeId || refreshingSuggestionId) return;
+    setRefreshingSuggestionId(activeId);
+    setError(null);
+    try {
+      const reply = await SocialService.refreshApplicationReply(activeId);
+      setInteractions((current) => current.map((item) => item.id === activeId ? { ...item, aiResponse: reply } : item));
+      setDrafts((current) => ({ ...current, [activeId]: reply }));
+    } catch (refreshError) {
+      console.error(refreshError);
+      setError('Không thể tạo lại link ứng tuyển. Hãy kiểm tra trạng thái Public và hạn nộp của Job.');
+    } finally {
+      setRefreshingSuggestionId(null);
+    }
+  };
+
   return (
     <div className="flex min-h-[calc(100vh-64px)] flex-col bg-slate-50">
       <header className="z-10 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/70 px-4 py-3 backdrop-blur-md sm:px-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Inbox tuyển dụng</h1>
-          <p className="text-sm text-slate-500">Web Q&amp;A và bình luận trên Fanpage</p>
+          <p className="text-sm text-slate-500">Web Q&amp;A và bình luận trên bài Campaign Facebook</p>
         </div>
         <button type="button" onClick={() => void handleRefresh()} disabled={isRefreshing} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:bg-slate-50 disabled:opacity-60">
           <RefreshCw className={`size-4 ${isRefreshing ? 'animate-spin text-orange-700' : ''}`} /> Làm mới
@@ -120,9 +159,13 @@ export default function UnifiedInboxPage() {
                 draft={drafts[activeInteraction.id] ?? ''}
                 isLoading={loadingMessageId === activeInteraction.id}
                 isSending={sendingId === activeInteraction.id}
+                retryingMessageId={retryingMessageId}
+                isRefreshingSuggestion={refreshingSuggestionId === activeInteraction.id}
                 error={error}
                 onDraftChange={(value) => setDrafts((current) => ({ ...current, [activeInteraction.id]: value }))}
                 onSend={() => void handleSend()}
+                onRetry={(messageId) => void handleRetry(messageId)}
+                onRefreshSuggestion={() => void handleRefreshSuggestion()}
                 onBack={() => setActiveId(null)}
               />
             </div>
