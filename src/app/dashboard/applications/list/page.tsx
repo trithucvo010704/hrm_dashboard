@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ApplicationListItemResponse, ApplicationStatusEnum } from '@/lib/types/application';
 import { ApplicationAccordion } from '@/components/Applications/ApplicationAccordion';
@@ -12,6 +12,7 @@ export default function ApplicationsListPage() {
   const [selectedCandidate, setSelectedCandidate] = useState<ApplicationListItemResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const deepLinkHandled = useRef(false);
 
   const loadApplications = useCallback(async () => {
     try {
@@ -30,6 +31,20 @@ export default function ApplicationsListPage() {
   useEffect(() => {
     loadApplications();
   }, [loadApplications]);
+
+  useEffect(() => {
+    if (deepLinkHandled.current || candidates.length === 0 || typeof window === 'undefined') return;
+    const applicationId = new URLSearchParams(window.location.search).get('applicationId');
+    if (!applicationId) {
+      deepLinkHandled.current = true;
+      return;
+    }
+    const candidate = candidates.find((item) => item.id === applicationId);
+    if (candidate) {
+      setSelectedCandidate(candidate);
+      deepLinkHandled.current = true;
+    }
+  }, [candidates]);
 
   const grouped = useMemo(() => ({
     newCandidates: candidates.filter(c => c.status === ApplicationStatusEnum.NEW),
