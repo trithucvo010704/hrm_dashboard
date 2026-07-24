@@ -48,7 +48,6 @@ export default function CampaignsTab({ onGoTargets }: CampaignsTabProps) {
   const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [publishingId, setPublishingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -79,16 +78,29 @@ export default function CampaignsTab({ onGoTargets }: CampaignsTabProps) {
     return { total: campaigns.length, published, totalTargets, dispatched };
   }, [campaigns]);
 
+  const readyTargets = useMemo(
+    () => targets.filter((target) => target.readyForCampaign),
+    [targets],
+  );
+
   const toggleTarget = (targetId: string) => {
+    if (!targets.some((target) => target.id === targetId && target.readyForCampaign)) return;
     setSelectedTargets((prev) => prev.includes(targetId) ? prev.filter((id) => id !== targetId) : [...prev, targetId]);
   };
 
   const toggleAllTargets = () => {
-    setSelectedTargets((prev) => prev.length === targets.length ? [] : targets.map((target) => target.id));
+    setSelectedTargets((prev) => prev.length === readyTargets.length ? [] : readyTargets.map((target) => target.id));
   };
 
   const handleCreateCampaign = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const invalidTarget = selectedTargets
+      .map((targetId) => targets.find((target) => target.id === targetId))
+      .find((target) => !target?.readyForCampaign);
+    if (invalidTarget) {
+      setError(invalidTarget.readinessMessage || "Target chưa sẵn sàng để tạo campaign.");
+      return;
+    }
     setIsSaving(true);
     setError(null);
     try {
@@ -107,19 +119,6 @@ export default function CampaignsTab({ onGoTargets }: CampaignsTabProps) {
       setError(createError instanceof Error ? createError.message : "Không tạo được campaign.");
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const handlePublish = async (campaignId: string) => {
-    setPublishingId(campaignId);
-    setError(null);
-    try {
-      await SocialCampaignService.publishCampaign(campaignId);
-      await refresh();
-    } catch (publishError) {
-      setError(publishError instanceof Error ? publishError.message : "Publish campaign thất bại.");
-    } finally {
-      setPublishingId(null);
     }
   };
 
@@ -182,13 +181,13 @@ export default function CampaignsTab({ onGoTargets }: CampaignsTabProps) {
             <div>
               <div className="mb-2 flex items-center justify-between gap-3">
                 <label className="block text-xs font-bold uppercase text-slate-500">Targets</label>
-                {targets.length > 0 && (
+                {readyTargets.length > 0 && (
                   <button
                     type="button"
                     onClick={toggleAllTargets}
                     className="text-xs font-bold text-[#f97316] hover:underline"
                   >
-                    {selectedTargets.length === targets.length ? "Bỏ chọn tất cả" : "Chọn tất cả"}
+                    {selectedTargets.length === readyTargets.length ? "Bỏ chọn tất cả" : "Chọn tất cả target sẵn sàng"}
                   </button>
                 )}
               </div>
@@ -208,14 +207,25 @@ export default function CampaignsTab({ onGoTargets }: CampaignsTabProps) {
                     )}
                   </div>
                 ) : targets.map((target) => (
-                  <label key={target.id} className="flex cursor-pointer items-center gap-3 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm">
+                  <label
+                    key={target.id}
+                    className={`flex items-start gap-3 rounded-lg bg-white px-3 py-3 text-sm font-semibold shadow-sm ${target.readyForCampaign ? "cursor-pointer text-slate-700" : "cursor-not-allowed text-slate-400"}`}
+                  >
                     <input
                       type="checkbox"
                       checked={selectedTargets.includes(target.id)}
+                      disabled={!target.readyForCampaign}
                       onChange={() => toggleTarget(target.id)}
                       className="h-4 w-4 accent-[#f97316]"
                     />
-                    <span className="min-w-0 flex-1 truncate">{target.name}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{target.name}</span>
+                      <span className={`mt-1 block text-xs font-medium ${target.readyForCampaign ? "text-emerald-600" : "text-amber-700"}`}>
+                        {target.readyForCampaign
+                          ? "Sẵn sàng đăng"
+                          : target.readinessMessage || `${target.connectionStatus} · ${target.permissionStatus}`}
+                      </span>
+                    </span>
                     <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-500">{target.targetType}</span>
                   </label>
                 ))}
@@ -233,7 +243,7 @@ export default function CampaignsTab({ onGoTargets }: CampaignsTabProps) {
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
             <div>
               <h3 className="text-lg font-black text-slate-900">Campaign hiện có</h3>
-              <p className="text-sm text-slate-500">Publish sẽ gọi fanpage Graph API hoặc dispatch worker group/wall.</p>
+              <p className="text-sm text-slate-500">Tạo lịch AI, HR duyệt revision rồi scheduler mới được phép thực thi.</p>
             </div>
             <button onClick={() => void refresh()} className="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-[#f97316] hover:text-[#f97316]">
               <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -284,10 +294,10 @@ export default function CampaignsTab({ onGoTargets }: CampaignsTabProps) {
                         <Link href={`/dashboard/social-rpa/campaigns/${campaign.id}`} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:text-[#f97316]">
                           <ExternalLink className="h-4 w-4" />
                         </Link>
-                        <button onClick={() => void handlePublish(campaign.id)} disabled={publishingId === campaign.id || campaign.targets.length === 0} className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#f97316] px-3 text-xs font-bold text-white hover:bg-[#ea580c] disabled:opacity-60">
-                          {publishingId === campaign.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                          Publish
-                        </button>
+                        <Link href={`/dashboard/social-rpa/campaigns/${campaign.id}`} className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#f97316] px-3 text-xs font-bold text-white hover:bg-[#ea580c]">
+                          <Send className="h-3.5 w-3.5" />
+                          Lập kế hoạch
+                        </Link>
                       </div>
                     </td>
                   </tr>
