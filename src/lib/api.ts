@@ -81,13 +81,13 @@ api.interceptors.request.use(
   }
 );
 
-// Interceptor to handle 401 responses globally
+// Token-expiry compatibility: some secured endpoints currently return 403 instead of 401.
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
     if (
-      error.response?.status === 401 &&
+      [401, 403].includes(error.response?.status) &&
       originalRequest &&
       !originalRequest._retry &&
       shouldRequireAuth(originalRequest.url || '')
@@ -128,6 +128,14 @@ function getRequestHeaders(headers: Record<string, string> = {}, body?: unknown)
   return nextHeaders;
 }
 
+function normalizeApiError(error: any, fallbackMessage = 'Không thể kết nối tới máy chủ.') {
+  const responseMessage = error?.response?.data?.message;
+  if (typeof responseMessage === 'string' && responseMessage.trim()) {
+    return new Error(responseMessage.trim());
+  }
+  return error instanceof Error ? error : new Error(fallbackMessage);
+}
+
 /**
  * Standard fetch polyfill wrapper powered by Axios underneath
  */
@@ -165,13 +173,7 @@ export async function apiFetch(url: string, options: any = {}) {
     } as unknown as Response;
   } catch (error: any) {
     console.error('apiFetch failed:', error);
-    if (error.response && error.response.status === 401) {
-      const newToken = await refreshAccessToken();
-      if (newToken) return apiFetch(cleanedUrl, options);
-      redirectToLogin();
-      return new Promise<Response>(() => {});
-    }
-    throw error;
+    throw normalizeApiError(error);
   }
 }
 
@@ -211,14 +213,8 @@ export async function fetchData<T>(url: string, options: any = {}): Promise<T> {
       throw new Error(result.message || 'API Error');
     }
   } catch (error: any) {
-    if (error.response && error.response.status === 401) {
-      const newToken = await refreshAccessToken();
-      if (newToken) return fetchData<T>(cleanedUrl, options);
-      redirectToLogin();
-      return new Promise<T>(() => {});
-    }
     console.error('fetchData failed:', error);
-    throw error;
+    throw normalizeApiError(error);
   }
 }
 
@@ -254,13 +250,7 @@ export async function fetchAgentData<T>(url: string, options: any = {}): Promise
       throw new Error(result.message || 'Agent Error');
     }
   } catch (error: any) {
-    if (error.response && error.response.status === 401) {
-      const newToken = await refreshAccessToken();
-      if (newToken) return fetchAgentData<T>(cleanedUrl, options);
-      redirectToLogin();
-      return new Promise<T>(() => {});
-    }
     console.error('fetchAgentData failed:', error);
-    throw error;
+    throw normalizeApiError(error, 'Không thể kết nối tới dịch vụ AI.');
   }
 }
