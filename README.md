@@ -5,13 +5,13 @@
 
 [Tiếng Việt](#tiếng-việt) · [English](#english) · [Live Demo](https://hrm.votrithuc.click) · [Candidate Portal](https://jobs.votrithuc.click) · [Yêu cầu demo & triển khai](https://github.com/trithucvo010704)
 
-**Repositories:** [Backend API](https://github.com/trithucvo010704/DATN_backend) · [HR Dashboard](https://github.com/trithucvo010704/hrm_dashboard) · [Candidate Portal](https://github.com/trithucvo010704/candidate_portal)
+**Repositories:** [Backend API](https://github.com/trithucvo010704/DATN_backend) · [HR Dashboard](https://github.com/trithucvo010704/hrm_dashboard) · [Candidate Portal](https://github.com/trithucvo010704/candidate_portal) · [RPA Worker](https://github.com/trithucvo010704/worker_automation)
 
 ## Tiếng Việt
 
 ### Vì sao cần Dashboard này?
 
-HR thường phải chuyển qua lại giữa tài liệu JD, bảng tính ứng viên, email và nhiều kênh trao đổi. Dashboard này gom các hoạt động đó vào một giao diện vận hành, trong khi backend chịu trách nhiệm về business rules và tenant isolation.
+Dashboard là trung tâm điều khiển Version 1 của VTT Careers HRM, không chỉ là một bảng Kanban ứng viên. Từ đây HR giao AI tạo JD, duyệt tin tuyển dụng, điều phối Worker đăng bài vào Facebook Group, theo dõi hồ sơ nhiều vòng và dùng Interview Scheduler để lưu lịch, gửi thư mời, tạo thông báo. AI xử lý phần việc lặp lại; HR giữ quyền duyệt và quyết định cuối cùng.
 
 | Pain point | Giá trị Dashboard mang lại |
 |---|---|
@@ -20,6 +20,8 @@ HR thường phải chuyển qua lại giữa tài liệu JD, bảng tính ứng
 | Hồ sơ, CV và đánh giá bị phân tán | Candidate Drawer tập trung CV, tổng quan, đánh giá và nhận xét |
 | Q&A ứng viên dễ bị bỏ sót | Inbox nhận Web Q&A và gửi phản hồi HR về Portal |
 | Email thiếu nhất quán | HR dùng template SYSTEM hoặc clone thành COMPANY override |
+| Đăng tin vào từng cộng đồng mất thời gian | Chiến dịch giao Worker thực thi trên các Facebook Group đã cấu hình |
+| Lập lịch và gửi thư mời rời rạc | Interview Scheduler kết nối application, lịch, email và thông báo |
 
 ### Tính năng chính
 
@@ -40,6 +42,8 @@ flowchart LR
     HR["HR Dashboard\nRepository này"] --> API
     API --> Data["PostgreSQL · Redis"]
     API --> Providers["AI · Email · Social"]
+    API --> Worker["RPA Worker"]
+    Worker --> Groups["Facebook Groups"]
     API -. "SSE" .-> HR
 ```
 
@@ -49,9 +53,17 @@ Repository này là client có xác thực dành cho HR. Dashboard gọi backend
 
 ```text
 Tạo hoặc sinh JD → HR review và publish job
-→ Tiếp nhận application → Đánh giá ứng viên qua nhiều vòng
-→ Phản hồi câu hỏi ứng viên → Quản lý template và cấu hình vận hành
+→ Điều phối Worker đăng bài vào Facebook Group và nhận kết quả quét
+→ Tiếp nhận application → AI + HR đánh giá ứng viên qua nhiều vòng
+→ Lập lịch, gửi thư mời → Phản hồi ứng viên và theo dõi toàn bộ tiến độ
 ```
+
+### Version 1 và định hướng Version 2
+
+- **Version 1 đã khóa phạm vi:** AI JD Writer; publish job; campaign Facebook Group; Worker đăng/quét bài, comment và reply bất đồng bộ; comment/lead → link apply → pipeline; Candidate Portal; pipeline nhiều vòng; Inbox; lịch phỏng vấn; email; Google Calendar/Meet; ứng viên xác nhận, đổi lịch hoặc từ chối.
+- **Version 2 dự kiến:** quảng cáo tuyển dụng có tối ưu chiến dịch, tự động tạo website tuyển dụng theo thương hiệu và phân tích hiệu quả nguồn ứng viên/nội dung.
+
+Messenger inbox, Zalo, quảng cáo trả phí và website tuyển dụng tự sinh không thuộc Version 1.
 
 ### Trạng thái hiện tại
 
@@ -61,6 +73,8 @@ Tạo hoặc sinh JD → HR review và publish job
 - Applications Kanban/List và Candidate Drawer responsive.
 - CV viewer có xác thực, error state và download fallback.
 - Inbox reply kết nối ngược về Candidate Portal.
+- Social Resource Manager, campaign lifecycle, Worker/device/profile và trạng thái job bất đồng bộ.
+- Interview Scheduler, nhiều người phỏng vấn, email và Google Calendar/Meet.
 - Quản lý email template SYSTEM/COMPANY.
 - Đã kiểm tra responsive, accessibility, lint, typecheck và production build.
 
@@ -119,7 +133,7 @@ Dự án chưa công bố public license. Hãy liên hệ maintainer trước kh
 
 ### Why this dashboard?
 
-Recruiters often switch between job-description documents, candidate spreadsheets, email, and separate communication channels. This dashboard brings those operations into one workspace while the backend remains responsible for business rules and tenant isolation.
+This Dashboard is the Version 1 control center for VTT Careers HRM, not merely a candidate Kanban board. HR can ask AI to draft a JD, approve the job, orchestrate a Worker that posts to Facebook Groups, manage multi-round applications, and use the Interview Scheduler to persist schedules, send invitations, and create notifications. AI handles repeatable work while HR retains final control.
 
 | Pain point | Dashboard value |
 |---|---|
@@ -128,6 +142,8 @@ Recruiters often switch between job-description documents, candidate spreadsheet
 | CVs and evaluations are scattered | Candidate Drawer combines CV, overview, evaluation, and notes |
 | Candidate questions are missed | Inbox receives Web Q&A and returns HR replies to the portal |
 | Recruitment email is inconsistent | HR can use SYSTEM templates or clone a COMPANY override |
+| Posting into each community is repetitive | Campaigns dispatch the Worker against configured Facebook Groups |
+| Scheduling and invitation email are disconnected | Interview Scheduler connects the application, schedule, email, and notification |
 
 ### Key capabilities
 
@@ -148,6 +164,8 @@ flowchart LR
     HR["HR Dashboard\nThis repository"] --> API
     API --> Data["PostgreSQL · Redis"]
     API --> Providers["AI · Email · Social"]
+    API --> Worker["RPA Worker"]
+    Worker --> Groups["Facebook Groups"]
     API -. "SSE" .-> HR
 ```
 
@@ -157,9 +175,17 @@ This repository is the authenticated HR client. It consumes backend contracts th
 
 ```text
 Create or generate a JD → Review and publish a job
-→ Receive applications → Evaluate candidates across rounds
-→ Reply to candidate questions → Manage templates and operational settings
+→ Dispatch the Worker to Facebook Groups and receive scan results
+→ Receive applications → AI + HR evaluate candidates across rounds
+→ Schedule interviews and send invitations → Respond and track progress end to end
 ```
+
+### Version 1 and Version 2 direction
+
+- **Frozen Version 1 scope:** AI JD Writer; job publishing; Facebook Group campaigns; asynchronous Worker posting/scanning/comment replies; comment/lead → application link → pipeline; Candidate Portal; multi-round pipeline; Inbox; interview scheduling; email; Google Calendar/Meet; and candidate confirmation, reschedule, or decline.
+- **Planned Version 2:** optimized recruitment advertising, automatic branded recruitment-site generation, and source/content/campaign performance analytics.
+
+Messenger inbox, Zalo, paid advertising, and automatically generated recruitment websites are outside Version 1.
 
 ### Current status
 
@@ -169,6 +195,8 @@ Create or generate a JD → Review and publish a job
 - Applications Kanban/List and responsive Candidate Drawer.
 - Authenticated CV viewer with error and download fallback.
 - Inbox reply flow connected to the Candidate Portal.
+- Social Resource Manager, campaign lifecycle, Worker/device/profile, and asynchronous job states.
+- Interview Scheduler, multiple interviewers, email, and Google Calendar/Meet.
 - SYSTEM/COMPANY email template management.
 - Responsive breakpoint, accessibility, lint, typecheck, and production-build verification.
 
