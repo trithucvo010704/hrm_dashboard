@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Briefcase, FileText, Share2, Inbox, Settings } from 'lucide-react';
+import { Home, Briefcase, FileText, Share2, Inbox, Settings, CalendarDays } from 'lucide-react';
 
 interface SidebarProps {
   mobile?: boolean;
@@ -16,6 +16,7 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
     { href: '/dashboard', label: 'Dashboard', icon: Home, exact: true },
     { href: '/dashboard/jobs', label: 'Jobs', icon: Briefcase },
     { href: '/dashboard/applications', label: 'Applications', icon: FileText },
+    { href: '/dashboard/calendar', label: 'Lịch phỏng vấn', icon: CalendarDays },
     { href: '/dashboard/social-rpa', label: 'Social RPA', icon: Share2 },
     { href: '/dashboard/inbox', label: 'Inbox', icon: Inbox },
     { href: '/dashboard/settings', label: 'Settings', icon: Settings },
