@@ -144,6 +144,11 @@ export default function JobCreationWizard() {
       setActivePanel('preview');
       return;
     }
+    if (!formData.categoryId) {
+      setNotice({ type: 'error', text: 'Hãy chọn ngành nghề tuyển dụng từ dữ liệu hệ thống trước khi tạo Job.' });
+      setActivePanel('details');
+      return;
+    }
 
     try {
       setIsSubmitting(true);
