@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { 
-  Settings, Key, Shield, FileText
+  Settings, Key, Shield, FileText, BriefcaseBusiness
 } from "lucide-react";
 import { AIProvider } from "@/lib/types";
 import { AgentCoreService } from "@/lib/services/agent-core.service";
@@ -11,6 +11,7 @@ import GeneralTab from "@/components/Settings/GeneralTab";
 import AiProvidersTab from "@/components/Settings/AiProvidersTab";
 import SelfHealingTab from "@/components/Settings/SelfHealingTab";
 import EmailTemplatesTab from "@/components/Settings/EmailTemplatesTab";
+import CategorySettingsTab from "@/components/Settings/CategorySettingsTab";
 import ApiKeyModal from "@/components/Modal/ApiKeyModal";
 
 export default function SettingsPage() {
@@ -56,6 +57,12 @@ export default function SettingsPage() {
           
           {/* Sidebar Tabs */}
           <aside className="w-full md:w-64 shrink-0 space-y-2 bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-slate-200 shadow-sm h-fit">
+            <button
+              onClick={() => setActiveTab("categories")}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${activeTab === 'categories' ? 'bg-[#f97316]/10 text-[#f97316]' : 'text-slate-600 hover:bg-slate-100'}`}
+            >
+              <BriefcaseBusiness className="w-5 h-5" /> Ngành nghề
+            </button>
             <button 
               onClick={() => setActiveTab("general")}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${activeTab === 'general' ? 'bg-[#f97316]/10 text-[#f97316]' : 'text-slate-600 hover:bg-slate-100'}`}
@@ -95,6 +102,7 @@ export default function SettingsPage() {
             {activeTab === "ai-providers" && <AiProvidersTab providers={providers} onOpenUpdateModal={handleOpenUpdateModal} />}
             {activeTab === "self-healing" && <SelfHealingTab />}
             {activeTab === "email-templates" && <EmailTemplatesTab />}
+            {activeTab === "categories" && <CategorySettingsTab />}
 
             {activeTab === "prompts" && (
               <div className="space-y-8 animate-in fade-in duration-300 flex flex-col items-center justify-center h-full text-center py-12">
