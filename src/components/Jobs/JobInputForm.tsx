@@ -11,11 +11,20 @@ interface JobInputFormProps {
 
 export function JobInputForm({ data, onChange, className = "" }: JobInputFormProps) {
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [loadingCategories, setLoadingCategories] = useState(true);
 
   useEffect(() => {
     CategoryService.getCategories()
-      .then(res => setCategories(res || []))
-      .catch(err => console.error("Failed to load categories:", err));
+      .then(res => {
+        setCategories(res || []);
+        setCategoryError(null);
+      })
+      .catch(err => {
+        console.error("Failed to load categories:", err);
+        setCategoryError(err instanceof Error ? err.message : "Không tải được ngành nghề.");
+      })
+      .finally(() => setLoadingCategories(false));
   }, []);
   return (
     <section className={`border-r border-glass-border p-5 lg:p-6 overflow-y-auto bg-white/50 backdrop-blur-sm custom-scrollbar min-h-0 ${className}`}>
@@ -71,17 +80,24 @@ export function JobInputForm({ data, onChange, className = "" }: JobInputFormPro
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Phòng ban</label>
+          <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider" htmlFor="job-category">Ngành nghề tuyển dụng *</label>
           <select 
+            id="job-category"
+            required
             className="w-full bg-white/60 border border-glass-border rounded-xl px-4 py-2.5 text-sm font-medium focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
             value={data.categoryId || ''}
             onChange={(e) => onChange('categoryId', e.target.value)}
+            disabled={loadingCategories}
           >
-            <option value="">-- Chọn phòng ban --</option>
+            <option value="">{loadingCategories ? "Đang tải ngành nghề..." : "-- Chọn ngành nghề --"}</option>
             {categories.map(cat => (
-              <option key={cat.id} value={cat.id}>{cat.name}</option>
+              <option key={cat.id} value={cat.id}>{cat.scope === "COMPANY" ? "[Công ty] " : ""}{cat.name}</option>
             ))}
           </select>
+          {categoryError && <p role="alert" className="text-xs font-semibold text-rose-700">{categoryError}</p>}
+          {!loadingCategories && !categoryError && categories.length === 0 && (
+            <p role="alert" className="text-xs font-semibold text-rose-700">Chưa có dữ liệu ngành nghề. Hãy chạy seed hệ thống hoặc liên hệ quản trị.</p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-2 gap-4">
@@ -108,25 +124,6 @@ export function JobInputForm({ data, onChange, className = "" }: JobInputFormPro
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Danh mục (Tags)</label>
-          <input 
-            className="w-full bg-white/60 border border-glass-border rounded-xl px-4 py-2.5 text-sm font-medium focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" 
-            type="text" 
-            defaultValue="Trí tuệ nhân tạo" 
-          />
-        </div>
-
-        <div className="space-y-1.5 pt-2">
-          <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Từ khóa Yêu cầu</label>
-          <div className="flex flex-wrap gap-2 mt-2">
-            <span className="bg-[#006398]/10 text-[#006398] px-3 py-1 rounded-lg text-xs font-bold border border-[#006398]/20">PyTorch</span>
-            <span className="bg-[#006398]/10 text-[#006398] px-3 py-1 rounded-lg text-xs font-bold border border-[#006398]/20">LLMs</span>
-            <button className="text-text-muted border border-dashed border-glass-border bg-white/40 px-3 py-1 rounded-lg text-xs font-bold hover:border-primary hover:text-primary transition-colors">
-              + Thêm
-            </button>
-          </div>
-        </div>
       </div>
     </section>
   );
