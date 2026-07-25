@@ -54,10 +54,10 @@ export function AiChatAssistant({ currentData, onAiSuccess }: AiChatAssistantPro
     try {
       // Call Backend AI Agent
       const aiResponse = await AiService.generateJd({
-        keyword: currentData?.title || 'Job Title',
+        keyword: currentData?.title || '',
         level: 'Mid-Senior', // Can be parameterized
         jobType: currentData?.workTime || 'Full-time',
-        industry: currentData?.categoryId || 'IT',
+        categoryId: currentData?.categoryId,
         additionalRequirements: inputValue, // Send user prompt as additional requirements
         salaryRange: formatSalaryRange(currentData?.salaryFrom, currentData?.salaryTo, currentData?.unit),
         location: currentData?.location,
@@ -151,8 +151,10 @@ export function AiChatAssistant({ currentData, onAiSuccess }: AiChatAssistantPro
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
           />
-          <button 
+          <button
+            type="button"
             onClick={handleSend}
+            disabled={!currentData?.categoryId || !currentData?.title?.trim() || isTyping}
             className="absolute right-2 top-2 p-1.5 bg-[#006398] text-white rounded-lg hover:scale-105 active:scale-95 transition-all shadow-md"
           >
             <span className="material-symbols-outlined text-[18px]">send</span>
