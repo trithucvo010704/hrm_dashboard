@@ -3,6 +3,8 @@ import { JobService } from '@/lib/services/job.service';
 import { JobResponse, UpdateJobRequest } from '@/lib/types/job';
 import { FormService } from '@/lib/services/form.service';
 import { FormResponse } from '@/lib/types/form';
+import { CategoryService } from '@/lib/services/category.service';
+import { CategoryResponse } from '@/lib/types/job';
 
 interface EditJobModalProps {
   job: JobResponse;
@@ -25,12 +27,19 @@ export function EditJobModal({ job, onClose, onSuccess }: EditJobModalProps) {
     applyConfirmFormId: job.applyConfirmFormId || '',
   });
   const [applyForms, setApplyForms] = useState<FormResponse[]>([]);
+  const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    FormService.getForms('APPLY_CONFIRM')
-      .then(setApplyForms)
-      .catch((error) => console.error('Failed to load apply email forms', error));
+    Promise.all([
+      FormService.getForms('APPLY_CONFIRM'),
+      CategoryService.getCategories(),
+    ])
+      .then(([forms, loadedCategories]) => {
+        setApplyForms(forms);
+        setCategories(loadedCategories);
+      })
+      .catch((error) => console.error('Failed to load edit job dependencies', error));
   }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -109,6 +118,24 @@ export function EditJobModal({ job, onClose, onSuccess }: EditJobModalProps) {
                 className="w-full px-4 py-3 rounded-xl border border-glass-border bg-white/50 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                 placeholder="VD: Toàn thời gian, Remote..."
               />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-text-muted uppercase tracking-wider">Ngành nghề tuyển dụng <span className="text-error">*</span></label>
+              <select
+                required
+                name="categoryId"
+                value={formData.categoryId}
+                onChange={handleChange}
+                className="w-full px-4 py-3 rounded-xl border border-glass-border bg-white/50 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+              >
+                <option value="">Chọn ngành nghề...</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.scope === 'COMPANY' ? '[Công ty] ' : ''}{category.name}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="space-y-2">
