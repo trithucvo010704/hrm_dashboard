@@ -6,6 +6,8 @@ import { AiService } from "@/lib/services/ai.service";
 import { JdGenerateResponse } from "@/lib/types/agent";
 import { CreateJobRequest } from "@/lib/types/job";
 import { formatSalaryRange } from "@/lib/formatters/salary";
+import { CategoryService } from "@/lib/services/category.service";
+import { CategoryResponse } from "@/lib/types/job";
 
 interface AiJdGeneratorProps {
   currentData: CreateJobRequest;
@@ -24,8 +26,20 @@ export function AiJdGenerator({ currentData, onAiSuccess, onTitleChange, onGener
   const [isGenerating, setIsGenerating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [categories, setCategories] = useState<CategoryResponse[]>([]);
+
+  React.useEffect(() => {
+    CategoryService.getCategories()
+      .then(setCategories)
+      .catch((loadError) => setError(loadError instanceof Error ? loadError.message : "Không tải được ngành nghề."));
+  }, []);
 
   const handleGenerate = async () => {
+    const selectedCategory = categories.find((category) => category.id === currentData.categoryId);
+    if (!selectedCategory) {
+      setError("Hãy chọn một ngành nghề hợp lệ từ dữ liệu hệ thống trước khi sinh JD.");
+      return;
+    }
     setIsGenerating(true);
     onGeneratingChange?.(true);
     setMessage(null);
@@ -33,10 +47,11 @@ export function AiJdGenerator({ currentData, onAiSuccess, onTitleChange, onGener
 
     try {
       const response = await AiService.generateJd({
-        keyword: currentData.title || "Tin tuyển dụng",
+        keyword: currentData.title,
         level,
         jobType: currentData.workTime || "Full-time",
-        industry: currentData.categoryId || "Công nghệ thông tin",
+        categoryId: selectedCategory.id,
+        industry: selectedCategory.name,
         rawRequest: requirements.trim() || undefined,
         additionalRequirements: requirements.trim() || undefined,
         existingDescription: currentData.description || undefined,
@@ -116,7 +131,7 @@ export function AiJdGenerator({ currentData, onAiSuccess, onTitleChange, onGener
         <button
           type="button"
           onClick={handleGenerate}
-          disabled={isGenerating || !currentData.title.trim()}
+          disabled={isGenerating || !currentData.title.trim() || !categories.some((category) => category.id === currentData.categoryId)}
           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#006398] px-4 text-sm font-bold text-white shadow-lg shadow-blue-900/10 transition hover:bg-[#004f7a] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}

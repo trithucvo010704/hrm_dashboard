@@ -72,6 +72,7 @@ export interface JdGenerateRequest {
   keyword: string;
   level: string;
   jobType: string;
+  categoryId?: string;
   industry?: string;
   additionalRequirements?: string;
   salaryRange?: string;
