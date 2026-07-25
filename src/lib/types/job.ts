@@ -18,7 +18,15 @@ export interface CategoryResponse {
   description?: string | null;
   iconName?: string | null;
   active: boolean;
+  scope: 'SYSTEM' | 'COMPANY';
+  editable: boolean;
   createdAt?: string | null;
+}
+
+export interface SaveCategoryRequest {
+  name: string;
+  description?: string;
+  iconName?: string;
 }
 
 export interface CreateJobRequest {
@@ -31,7 +39,7 @@ export interface CreateJobRequest {
   yoe?: number | null;
   unit?: string;
   roundCount: number;
-  categoryId?: string;
+  categoryId: string;
   deadline?: string | null;
   applyConfirmFormId?: string | null;
   rounds?: JobRoundRequest[];
