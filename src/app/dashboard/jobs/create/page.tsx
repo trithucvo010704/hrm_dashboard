@@ -5,9 +5,10 @@ import { JobInputForm } from '@/components/Jobs/JobInputForm';
 import { AiJdGenerator } from '@/components/Jobs/AiJdGenerator';
 import { JobLivePreview } from '@/components/Jobs/JobLivePreview';
 import { JobService } from '@/lib/services/job.service';
+import { CategoryService } from '@/lib/services/category.service';
 import { FormService } from '@/lib/services/form.service';
-import { JdGenerateResponse } from '@/lib/types/agent';
-import { CreateJobRequest, JobRoundRequest } from '@/lib/types/job';
+import { JdBriefAnalysisResponse, JdGenerateResponse } from '@/lib/types/agent';
+import { CategoryResponse, CreateJobRequest, JobRoundRequest } from '@/lib/types/job';
 import { FormResponse } from '@/lib/types/form';
 import { useRouter } from 'next/navigation';
 
@@ -15,33 +16,48 @@ export default function JobCreationWizard() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAiGenerating, setIsAiGenerating] = useState(false);
-  const [activePanel, setActivePanel] = useState<'details' | 'ai' | 'preview'>('details');
+  const [activePanel, setActivePanel] = useState<'brief' | 'preview'>('brief');
   const [applyForms, setApplyForms] = useState<FormResponse[]>([]);
   const [passForms, setPassForms] = useState<FormResponse[]>([]);
   const [failForms, setFailForms] = useState<FormResponse[]>([]);
   const [templateLoadError, setTemplateLoadError] = useState<string | null>(null);
+  const [categories, setCategories] = useState<CategoryResponse[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [briefAnalysis, setBriefAnalysis] = useState<JdBriefAnalysisResponse | null>(null);
+  const [showFieldValidation, setShowFieldValidation] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [formData, setFormData] = useState<CreateJobRequest>({
-    title: 'Senior AI Engineer',
+    title: '',
     description: '',
-    location: 'TP. Hồ Chí Minh (Hybrid)',
-    salaryFrom: 35,
-    salaryTo: 55,
-    workTime: 'Full-time',
-    yoe: 5,
+    location: '',
+    salaryFrom: null,
+    salaryTo: null,
+    workTime: '',
+    yoe: null,
+    vacancyCount: 1,
     unit: 'VND',
-    roundCount: 3,
+    roundCount: 1,
     categoryId: '',
     deadline: '',
     applyConfirmFormId: null,
     rounds: [
       { roundIndex: 0, roundName: 'Sàng lọc hồ sơ', passFormId: null, failFormId: null },
-      { roundIndex: 1, roundName: 'Phỏng vấn chuyên môn', passFormId: null, failFormId: null },
-      { roundIndex: 2, roundName: 'Phỏng vấn văn hóa', passFormId: null, failFormId: null },
     ],
   });
 
   useEffect(() => {
+    CategoryService.getCategories()
+      .then((loadedCategories) => {
+        setCategories(loadedCategories);
+        setCategoryError(null);
+      })
+      .catch((error) => {
+        console.error(error);
+        setCategoryError('Không tải được ngành nghề tuyển dụng.');
+      })
+      .finally(() => setLoadingCategories(false));
+
     Promise.all([
       FormService.getForms('APPLY_CONFIRM'),
       FormService.getForms('PASS'),
@@ -106,12 +122,11 @@ export default function JobCreationWizard() {
     const requirements = list(jdResponse.requirements);
     const benefits = list(jdResponse.benefits);
     const skills = list(jdResponse.skills);
-    const hook = jdResponse.hook || '';
     const summary = jdResponse.summary || '';
-    // Generate markdown from the AI response
+    // The surrounding preview/detail/Portal already labels this block "Mô tả công việc".
+    // Store the summary as plain opening text so the heading is not rendered twice.
     const markdown = [
-      hook ? `> ${hook}` : '',
-      `## Mô tả công việc\n${summary}`,
+      summary,
       responsibilities.length ? `## Trách nhiệm\n${responsibilities.map(r => '- ' + cleanItem(r)).join('\n')}` : '',
       requirements.length ? `## Yêu cầu\n${requirements.map(r => '- ' + cleanItem(r)).join('\n')}` : '',
       benefits.length ? `## Quyền lợi\n${benefits.map(r => '- ' + cleanItem(r)).join('\n')}` : '',
@@ -120,25 +135,71 @@ export default function JobCreationWizard() {
     
     setFormData(prev => {
       const currentRounds = prev.rounds ?? [];
-      const nextRounds = jdResponse.suggestedRounds?.map((round, index) => ({
-        roundIndex: index,
-        roundName: round.roundName,
-        passFormId: currentRounds[index]?.passFormId ?? null,
-        failFormId: currentRounds[index]?.failFormId ?? null,
-      })) || currentRounds;
+      const hasConfiguredTemplates = currentRounds.some(
+        (round) => Boolean(round.passFormId || round.failFormId),
+      );
+      const nextRounds = !hasConfiguredTemplates && jdResponse.suggestedRounds?.length
+        ? jdResponse.suggestedRounds.map((round, index) => ({
+            roundIndex: index,
+            roundName: round.roundName,
+            passFormId: null,
+            failFormId: null,
+          }))
+        : currentRounds;
       return {
       ...prev,
-      title: jdResponse.title || prev.title,
+      title: prev.title || jdResponse.title,
       description: markdown,
       rounds: nextRounds,
       roundCount: nextRounds.length || prev.roundCount,
       };
     });
+    setActivePanel('preview');
+  };
+
+  const handleBriefAnalyzed = (analysis: JdBriefAnalysisResponse) => {
+    setShowFieldValidation(true);
+    setBriefAnalysis(analysis);
+    setFormData((previous) => ({
+      ...previous,
+      title: analysis.title,
+      location: analysis.location ?? previous.location ?? '',
+      salaryFrom: analysis.salaryType === 'RANGE' ? analysis.salaryFrom ?? null : null,
+      salaryTo: analysis.salaryType === 'RANGE' ? analysis.salaryTo ?? null : null,
+      workTime: analysis.jobType ?? previous.workTime ?? '',
+      yoe: analysis.yearsOfExperience ?? previous.yoe ?? null,
+      vacancyCount: analysis.vacancyCount ?? previous.vacancyCount ?? 1,
+      unit: analysis.salaryUnit || 'VND',
+      categoryId: analysis.categoryId ?? previous.categoryId ?? '',
+    }));
   };
 
   const handleSaveDraft = async () => {
     if (isSubmitting || isAiGenerating) return;
+    setShowFieldValidation(true);
 
+    if (formData.title.trim().length < 2) {
+      setNotice({ type: 'error', text: 'Hãy nhập chức danh tuyển dụng rõ ràng.' });
+      setActivePanel('brief');
+      return;
+    }
+    if ((formData.yoe ?? 0) < 0) {
+      setNotice({ type: 'error', text: 'Số năm kinh nghiệm không được âm.' });
+      setActivePanel('brief');
+      return;
+    }
+    if (!Number.isInteger(formData.vacancyCount) || formData.vacancyCount < 1) {
+      setNotice({ type: 'error', text: 'Số lượng tuyển phải là số nguyên từ 1 trở lên.' });
+      setActivePanel('brief');
+      return;
+    }
+    if ((formData.salaryFrom ?? 0) < 0 || (formData.salaryTo ?? 0) < 0
+        || (formData.salaryFrom != null && formData.salaryTo != null
+          && formData.salaryFrom > formData.salaryTo)) {
+      setNotice({ type: 'error', text: 'Khoảng lương không hợp lệ.' });
+      setActivePanel('brief');
+      return;
+    }
     if (!formData.description?.trim()) {
       setNotice({ type: 'error', text: 'Chưa có nội dung JD. Hãy sinh JD bằng AI hoặc nhập mô tả trước khi lưu.' });
       setActivePanel('preview');
@@ -146,7 +207,7 @@ export default function JobCreationWizard() {
     }
     if (!formData.categoryId) {
       setNotice({ type: 'error', text: 'Hãy chọn ngành nghề tuyển dụng từ dữ liệu hệ thống trước khi tạo Job.' });
-      setActivePanel('details');
+      setActivePanel('brief');
       return;
     }
 
@@ -190,8 +251,7 @@ export default function JobCreationWizard() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex xl:hidden rounded-xl border border-glass-border bg-white/80 p-1 shadow-sm">
             {[
-              { id: 'details', label: 'Chi tiết' },
-              { id: 'ai', label: 'AI JD' },
+              { id: 'brief', label: 'Soạn JD' },
               { id: 'preview', label: 'Preview' },
             ].map((item) => (
               <button
@@ -314,21 +374,29 @@ export default function JobCreationWizard() {
         </div>
       </details>
 
-      {/* Tablet/mobile show one intentional step. Desktop keeps AI and form together, with a sticky preview. */}
+      {/* Tablet/mobile show one intentional step. Desktop keeps brief and structured review together. */}
       <div className="grid grid-cols-1 gap-4 p-3 sm:p-4 xl:grid-cols-12 xl:items-start xl:gap-6 xl:p-6">
         <div className="space-y-4 xl:col-span-7">
           <AiJdGenerator
             currentData={formData}
+            analysis={briefAnalysis}
+            categories={categories}
+            onBriefAnalyzed={handleBriefAnalyzed}
             onAiSuccess={handleAiSuccess}
-            onTitleChange={(title) => handleFieldChange('title', title)}
             onGeneratingChange={setIsAiGenerating}
-            className={`${activePanel === 'ai' ? 'flex' : 'hidden'} xl:flex`}
-          />
-        <JobInputForm
-          data={formData}
-          onChange={handleFieldChange}
-          className={`${activePanel === 'details' ? 'block' : 'hidden'} xl:block`}
-        />
+            className={`${activePanel === 'brief' ? 'flex' : 'hidden'} xl:flex`}
+          >
+            <JobInputForm
+              data={formData}
+              analysis={briefAnalysis}
+              categories={categories}
+              loadingCategories={loadingCategories}
+              categoryError={categoryError}
+              showValidation={showFieldValidation}
+              onChange={handleFieldChange}
+              className="border-slate-200 bg-slate-50/60 shadow-none"
+            />
+          </AiJdGenerator>
         </div>
         <JobLivePreview
           data={formData}
@@ -340,7 +408,7 @@ export default function JobCreationWizard() {
         />
       </div>
       <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-3 border-t border-slate-200 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.12)] backdrop-blur md:hidden">
-        <button type="button" onClick={() => setActivePanel('ai')} className="min-h-11 rounded-xl border border-orange-700 px-4 text-sm font-bold text-orange-800">AI JD</button>
+        <button type="button" onClick={() => setActivePanel('brief')} className="min-h-11 rounded-xl border border-orange-700 px-4 text-sm font-bold text-orange-800">Nhu cầu</button>
         <button type="button" onClick={() => void handleSaveDraft()} disabled={isSubmitting || isAiGenerating} className="min-h-11 rounded-xl bg-orange-700 px-4 text-sm font-bold text-white disabled:opacity-50">
           {isSubmitting ? 'Đang lưu...' : 'Lưu nháp'}
         </button>

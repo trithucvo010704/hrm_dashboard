@@ -56,7 +56,7 @@ export function AiChatAssistant({ currentData, onAiSuccess }: AiChatAssistantPro
       const aiResponse = await AiService.generateJd({
         keyword: currentData?.title || '',
         level: 'Mid-Senior', // Can be parameterized
-        jobType: currentData?.workTime || 'Full-time',
+        jobType: currentData?.workTime || '',
         categoryId: currentData?.categoryId,
         additionalRequirements: inputValue, // Send user prompt as additional requirements
         salaryRange: formatSalaryRange(currentData?.salaryFrom, currentData?.salaryTo, currentData?.unit),

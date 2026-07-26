@@ -1,165 +1,207 @@
 "use client";
 
 import React, { useState } from "react";
-import { Bot, Loader2, Sparkles, WandSparkles } from "lucide-react";
+import { Bot, Loader2, WandSparkles } from "lucide-react";
 import { AiService } from "@/lib/services/ai.service";
-import { JdGenerateResponse } from "@/lib/types/agent";
-import { CreateJobRequest } from "@/lib/types/job";
+import { JdBriefAnalysisResponse, JdGenerateResponse } from "@/lib/types/agent";
+import { CategoryResponse, CreateJobRequest } from "@/lib/types/job";
 import { formatSalaryRange } from "@/lib/formatters/salary";
-import { CategoryService } from "@/lib/services/category.service";
-import { CategoryResponse } from "@/lib/types/job";
 
 interface AiJdGeneratorProps {
   currentData: CreateJobRequest;
+  analysis: JdBriefAnalysisResponse | null;
+  categories: CategoryResponse[];
+  onBriefAnalyzed: (data: JdBriefAnalysisResponse) => void;
   onAiSuccess: (data: JdGenerateResponse) => void;
-  onTitleChange?: (title: string) => void;
   onGeneratingChange?: (isGenerating: boolean) => void;
   className?: string;
+  children?: React.ReactNode;
 }
 
-const levelOptions = ["Intern", "Junior", "Middle", "Senior", "Lead", "Manager"];
+const levelOptions = ["Intern", "Fresher", "Junior", "Middle", "Senior", "Lead", "Manager"];
 
-export function AiJdGenerator({ currentData, onAiSuccess, onTitleChange, onGeneratingChange, className = "" }: AiJdGeneratorProps) {
-  const [level, setLevel] = useState("Senior");
-  const [language, setLanguage] = useState("vi");
-  const [requirements, setRequirements] = useState("");
+function getSalaryRange(analysis: JdBriefAnalysisResponse): string {
+  if (analysis.salaryType === "NEGOTIABLE") return "Thỏa thuận";
+  if (analysis.salaryType === "RANGE") {
+    return formatSalaryRange(
+      analysis.salaryFrom,
+      analysis.salaryTo,
+      analysis.salaryUnit || "VND",
+    );
+  }
+  return "Chưa xác định";
+}
+
+export function AiJdGenerator({
+  currentData,
+  analysis,
+  categories,
+  onBriefAnalyzed,
+  onAiSuccess,
+  onGeneratingChange,
+  className = "",
+  children,
+}: AiJdGeneratorProps) {
+  const [requestText, setRequestText] = useState(analysis?.originalBrief ?? "");
+  const [levelOverride, setLevelOverride] = useState("");
+  const [language, setLanguage] = useState<"vi" | "en">(analysis?.language ?? "vi");
   const [isGenerating, setIsGenerating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [categories, setCategories] = useState<CategoryResponse[]>([]);
 
-  React.useEffect(() => {
-    CategoryService.getCategories()
-      .then(setCategories)
-      .catch((loadError) => setError(loadError instanceof Error ? loadError.message : "Không tải được ngành nghề."));
-  }, []);
+  const setBusy = (busy: boolean) => {
+    onGeneratingChange?.(busy);
+  };
 
   const handleGenerate = async () => {
-    const selectedCategory = categories.find((category) => category.id === currentData.categoryId);
-    if (!selectedCategory) {
-      setError("Hãy chọn một ngành nghề hợp lệ từ dữ liệu hệ thống trước khi sinh JD.");
+    const normalizedRequest = requestText.trim();
+    if (normalizedRequest.length < 10) {
+      setError("Hãy mô tả rõ vị trí hoặc yêu cầu chính (ít nhất 10 ký tự).");
       return;
     }
+
     setIsGenerating(true);
-    onGeneratingChange?.(true);
+    setBusy(true);
     setMessage(null);
     setError(null);
-
     try {
+      // Đây là một thao tác duy nhất với HR. Backend vẫn tách bước phân tích
+      // để mọi dữ kiện và category được kiểm chứng trước khi chuyển cho JD Writer.
+      const analyzed = await AiService.analyzeJobBrief(normalizedRequest);
+      onBriefAnalyzed(analyzed);
+
+      const effectiveCategoryId = analyzed.categoryId || currentData.categoryId;
+      const selectedCategory = categories.find(
+        (category) => category.id === effectiveCategoryId,
+      );
+      if (!selectedCategory) {
+        throw new Error(
+          analyzed.warnings?.[0]
+            || "AI chưa xác định được ngành nghề hợp lệ. Hãy bổ sung ngành nghề trong yêu cầu rồi thử lại.",
+        );
+      }
+
       const response = await AiService.generateJd({
-        keyword: currentData.title,
-        level,
-        jobType: currentData.workTime || "Full-time",
+        keyword: analyzed.title.trim(),
+        level: levelOverride || analyzed.level || "",
+        yearsOfExperience: analyzed.yearsOfExperience ?? currentData.yoe,
+        vacancyCount: analyzed.vacancyCount ?? currentData.vacancyCount ?? 1,
+        jobType: analyzed.jobType || currentData.workTime || "",
         categoryId: selectedCategory.id,
         industry: selectedCategory.name,
-        rawRequest: requirements.trim() || undefined,
-        additionalRequirements: requirements.trim() || undefined,
-        existingDescription: currentData.description || undefined,
-        salaryRange: formatSalaryRange(currentData.salaryFrom, currentData.salaryTo, currentData.unit),
-        location: currentData.location,
+        additionalRequirements: analyzed.additionalRequirements.join("; "),
+        rawRequest: normalizedRequest,
+        salaryRange: getSalaryRange(analyzed),
+        location: analyzed.location || currentData.location || "",
         language,
       });
       onAiSuccess(response);
-      setMessage(`Đã sinh JD cho "${response.title || currentData.title}". Kiểm tra bản xem trước bên phải.`);
+      setMessage(`Đã tạo bản nháp JD cho “${response.title}”. Hãy đọc và chỉnh ở Preview.`);
     } catch (generateError) {
       const nextMessage = generateError instanceof Error ? generateError.message : String(generateError);
-      setError(`Không sinh được JD: ${nextMessage}`);
+      setError(`Không tạo được bản nháp JD: ${nextMessage}`);
     } finally {
       setIsGenerating(false);
-      onGeneratingChange?.(false);
+      setBusy(false);
     }
   };
 
   return (
-    <section className={`border-r border-glass-border bg-[#f8f9ff]/70 backdrop-blur-sm flex flex-col min-h-0 ${className}`}>
-      <div className="p-4 border-b border-glass-border flex items-center justify-between bg-white/70">
+    <section className={`flex min-h-0 flex-col rounded-2xl border border-glass-border bg-white shadow-sm ${className}`}>
+      <div className="flex items-center justify-between border-b border-glass-border px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#006398]/10 flex items-center justify-center text-[#006398]">
+          <div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#006398]/10 text-[#006398]">
             <Bot className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-bold text-sm text-on-surface">AI JD Generator</h3>
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 bg-[#006c49] rounded-full" />
-              <span className="text-[10px] text-[#006c49] font-bold uppercase tracking-wider">Gọi AI thật</span>
-            </div>
+            <h2 className="text-base font-bold text-on-surface">Nhu cầu tuyển dụng</h2>
+            <p className="mt-0.5 text-xs font-medium text-text-muted">
+              Viết như cách bạn giao việc cho một HR.
+            </p>
           </div>
         </div>
-        <WandSparkles className="h-5 w-5 text-primary" />
+        <WandSparkles className="h-5 w-5 text-primary" aria-hidden="true" />
       </div>
 
-      <div className="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar">
-        {onTitleChange && (
-          <label className="block space-y-1.5">
-            <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Chức danh cần tạo JD</span>
-            <input
-              value={currentData.title}
-              onChange={(event) => onTitleChange(event.target.value)}
-              className="w-full rounded-xl border border-glass-border bg-white px-4 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-[#006398]/20"
-              placeholder="Ví dụ: Senior AI Engineer"
-            />
-          </label>
-        )}
-        <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-4 text-sm leading-6 text-[#783200]">
-          Nhập thông tin vị trí ở cột trái, thêm yêu cầu đặc biệt ở đây rồi bấm sinh JD. AI sẽ dùng business đang đăng nhập để lấy company context.
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="space-y-1.5">
-            <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Cấp bậc</span>
-            <select
-              value={level}
-              onChange={(event) => setLevel(event.target.value)}
-              className="w-full bg-white border border-glass-border rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-[#006398]/20"
-            >
-              {levelOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-            </select>
-          </label>
-          <label className="space-y-1.5">
-            <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Ngôn ngữ</span>
-            <select
-              value={language}
-              onChange={(event) => setLanguage(event.target.value)}
-              className="w-full bg-white border border-glass-border rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-[#006398]/20"
-            >
-              <option value="vi">Tiếng Việt</option>
-              <option value="en">English</option>
-            </select>
-          </label>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleGenerate}
-          disabled={isGenerating || !currentData.title.trim() || !categories.some((category) => category.id === currentData.categoryId)}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#006398] px-4 text-sm font-bold text-white shadow-lg shadow-blue-900/10 transition hover:bg-[#004f7a] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-          {isGenerating ? "Đang sinh JD..." : "Sinh JD bằng AI"}
-        </button>
-
-        <label className="space-y-1.5 block">
-          <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">Yêu cầu bổ sung cho AI</span>
+      <div className="space-y-4 p-5">
+        <label className="block space-y-2" htmlFor="job-hiring-brief">
+          <span className="text-sm font-bold text-on-surface">Bạn đang cần tuyển ai? *</span>
           <textarea
-            value={requirements}
-            onChange={(event) => setRequirements(event.target.value)}
-            rows={5}
-            className="w-full resize-none bg-white border border-glass-border rounded-xl px-4 py-3 text-sm leading-6 outline-none focus:ring-2 focus:ring-[#006398]/20 custom-scrollbar"
-            placeholder="VD: Hook mở đầu thật cuốn, tech stack Java/Spring Boot/AI, hybrid ở TP.HCM, 3 vòng phỏng vấn, lương theo triệu VNĐ/tháng..."
+            id="job-hiring-brief"
+            value={requestText}
+            onChange={(event) => {
+              setRequestText(event.target.value);
+              setMessage(null);
+              setError(null);
+            }}
+            rows={6}
+            maxLength={3000}
+            className="w-full resize-y rounded-2xl border border-glass-border bg-white px-4 py-3 text-sm leading-6 outline-none transition focus:border-[#006398] focus:ring-2 focus:ring-[#006398]/20"
+            placeholder="Ví dụ: Tuyển AI senior 5 năm kinh nghiệm, lương thỏa thuận. Làm sản phẩm chatbot B2B tại Hà Nội, hybrid; ưu tiên từng triển khai hệ thống LLM production."
           />
+          <div className="flex items-center justify-between gap-4 text-[11px] text-text-muted">
+            <span>Đây là thông tin duy nhất bắt buộc để AI bắt đầu soạn JD.</span>
+            <span>{requestText.length}/3000</span>
+          </div>
         </label>
 
-        {message && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
-            {message}
+        <details className="rounded-xl border border-glass-border bg-slate-50/70">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-on-surface">
+            Tùy chọn nội dung nâng cao
+          </summary>
+          <div className="grid gap-3 border-t border-glass-border p-4 sm:grid-cols-2">
+            <label className="space-y-1.5" htmlFor="job-level">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">Cấp bậc</span>
+              <select
+                id="job-level"
+                value={levelOverride}
+                onChange={(event) => setLevelOverride(event.target.value)}
+                className="w-full rounded-xl border border-glass-border bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-[#006398]/20"
+              >
+                <option value="">AI tự xác định</option>
+                {levelOptions.map((option) => (
+                  <option key={option} value={option}>{option}</option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1.5" htmlFor="job-language">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">Ngôn ngữ JD</span>
+              <select
+                id="job-language"
+                value={language}
+                onChange={(event) => setLanguage(event.target.value === "en" ? "en" : "vi")}
+                className="w-full rounded-xl border border-glass-border bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-[#006398]/20"
+              >
+                <option value="vi">Tiếng Việt</option>
+                <option value="en">English</option>
+              </select>
+            </label>
           </div>
-        )}
+        </details>
+
+        {children}
+
         {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+          <div role="alert" aria-live="assertive" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
             {error}
           </div>
         )}
 
+        <button
+          type="button"
+          onClick={handleGenerate}
+          disabled={isGenerating || categories.length === 0}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#006398] px-4 text-sm font-bold text-white shadow-lg shadow-blue-900/10 transition hover:bg-[#004f7a] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <WandSparkles className="h-4 w-4" />}
+          {isGenerating ? "AI đang phân tích và soạn JD..." : "Tạo bản nháp JD bằng AI"}
+        </button>
+
+        {message && (
+          <div role="status" aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+            {message}
+          </div>
+        )}
       </div>
     </section>
   );
