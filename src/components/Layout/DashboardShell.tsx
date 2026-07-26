@@ -6,22 +6,20 @@ import { useRouter } from "next/navigation";
 import { Header } from "@/components/Layout/Header";
 import { Sidebar } from "@/components/Layout/Sidebar";
 import { SSENotifier } from "@/components/Common/SSENotifier";
-import { getStoredToken } from "@/lib/auth";
+import { useAuth } from "@/lib/contexts/AuthContext";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const router = useRouter();
+  const { user, loading } = useAuth();
 
   useEffect(() => {
-    if (!getStoredToken()) {
+    if (!loading && !user) {
       router.replace("/login");
-      return;
     }
-    setIsCheckingAuth(false);
-  }, [router]);
+  }, [loading, router, user]);
 
-  if (isCheckingAuth) {
+  if (loading || !user) {
     return <div className="min-h-screen bg-[#f8f9ff]" />;
   }
 

@@ -4,6 +4,7 @@ import {
   clearAuthData,
   getStoredRefreshToken,
   getStoredToken,
+  isAccessTokenUsable,
   redirectToLogin,
   setAuthData,
 } from './auth';
@@ -53,8 +54,12 @@ async function refreshAccessToken(): Promise<string | null> {
 
 async function requireAccessToken() {
   const token = getStoredToken();
-  if (token) return token;
+  if (isAccessTokenUsable(token)) return token;
   return refreshAccessToken();
+}
+
+export async function restoreAuthSession(): Promise<boolean> {
+  return Boolean(await requireAccessToken());
 }
 
 function shouldRequireAuth(url: string) {

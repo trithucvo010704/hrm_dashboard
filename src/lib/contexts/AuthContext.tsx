@@ -1,12 +1,12 @@
 'use client';
 
 import React, { createContext, use, useEffect, useState, useCallback, useMemo } from 'react';
-import { User } from '../types';
-import { fetchData } from '../api';
-import { getStoredToken } from '../auth';
+import { AuthUserDto } from '../types';
+import { restoreAuthSession } from '../api';
+import { AUTH_STATE_CHANGED_EVENT, getStoredUser } from '../auth';
 
 interface AuthContextType {
-  user: User | null;
+  user: AuthUserDto | null;
   roles: string[];
   isAdmin: boolean;
   loading: boolean;
@@ -15,25 +15,16 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUserDto | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchUser = useCallback(async () => {
-    const token = getStoredToken();
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
-
     try {
-      const userData = await fetchData<User>(`${API_URL}/app/oauth/me`);
-      setUser(userData);
+      const authenticated = await restoreAuthSession();
+      setUser(authenticated ? getStoredUser<AuthUserDto>() : null);
     } catch (error) {
-      console.error('Failed to fetch user info:', error);
+      console.error('Failed to restore auth session:', error);
       setUser(null);
     } finally {
       setLoading(false);
@@ -41,11 +32,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    fetchUser();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    void fetchUser();
 
-  const roles = useMemo(() => user?.roles || [], [user]);
+    const syncStoredUser = () => {
+      setUser(getStoredUser<AuthUserDto>());
+      setLoading(false);
+    };
+
+    window.addEventListener(AUTH_STATE_CHANGED_EVENT, syncStoredUser);
+    window.addEventListener('storage', syncStoredUser);
+    return () => {
+      window.removeEventListener(AUTH_STATE_CHANGED_EVENT, syncStoredUser);
+      window.removeEventListener('storage', syncStoredUser);
+    };
+  }, [fetchUser]);
+
+  const roles = useMemo<string[]>(() => [], []);
   const isAdmin = useMemo(() => roles.includes('admin'), [roles]);
 
   const value = useMemo(() => ({

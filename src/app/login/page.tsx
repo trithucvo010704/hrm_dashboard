@@ -1,19 +1,38 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PublicHeader } from '@/components/Layout/PublicHeader';
 import { PublicFooter } from '@/components/Layout/PublicFooter';
 import { GlassCard } from '@/components/UI/GlassCard';
 import { GoogleOAuthProvider, GoogleLogin, CredentialResponse } from '@react-oauth/google';
 import { AuthService } from '@/lib/services/auth.service';
+import { restoreAuthSession } from '@/lib/api';
 
 const GOOGLE_CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '').trim();
 
 export default function LoginPage() {
   const router = useRouter();
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    void restoreAuthSession().then((authenticated) => {
+      if (!active) return;
+      if (authenticated) {
+        router.replace('/dashboard');
+        return;
+      }
+      setIsCheckingSession(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
     if (!credentialResponse.credential) return;
@@ -58,7 +77,7 @@ export default function LoginPage() {
                 <div className="pt-2 flex flex-col items-center gap-4">
                   <p className="text-sm font-medium text-text-muted">Continue with your company Google account</p>
                   <div className="flex justify-center w-full">
-                    {isLoading ? (
+                    {isCheckingSession || isLoading ? (
                       <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full"></div>
                     ) : GOOGLE_CLIENT_ID ? (
                       <GoogleLogin

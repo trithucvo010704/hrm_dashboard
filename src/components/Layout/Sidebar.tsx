@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Briefcase, FileText, Share2, Inbox, Settings, CalendarDays } from 'lucide-react';
+import { useAuth } from '@/lib/contexts/AuthContext';
 
 interface SidebarProps {
   mobile?: boolean;
@@ -11,6 +12,7 @@ interface SidebarProps {
 
 export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
   const pathname = usePathname() || '';
+  const { user } = useAuth();
 
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', icon: Home, exact: true },
@@ -57,9 +59,9 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
       <div className="p-4 border-t">
         <div className="flex items-center space-x-3">
           <div className="w-10 h-10 rounded-full bg-muted"></div>
-          <div>
-            <p className="text-sm font-medium">HR Admin</p>
-            <p className="text-xs text-muted-foreground">admin@vtt.com</p>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium">{user?.companyName || 'Doanh nghiệp'}</p>
+            <p className="truncate text-xs text-muted-foreground">{user?.email || ''}</p>
           </div>
         </div>
       </div>
