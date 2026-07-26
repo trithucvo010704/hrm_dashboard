@@ -1,10 +1,5 @@
-Title: Live Content
-
-Description: Fetched live
-
-Source: https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBKOARIhYXBwX2NvbXBhbmlvbl91c2VyX3VwbG9hZGVkX2ZpbGVzGmkKM3VzZXJfdXBsb2FkZWRfaHRtbF8wMDA2NTRlYjZlM2UwNTk5MDkyNWM3YjZmYjI5ZjdkNBILEgcQv5nTx84OGAGSASQKCnByb2plY3RfaWQSFkIUMTY5NTM3MDkwMjkxMTk3MDU4NTA&filename=&opi=96797242
-
----
+> **Source of truth:** `stitch-screens/DESIGN.md` trong Project Workspace. Sửa ở đó trước rồi đồng bộ về đây.
+> Stitch project id của repo này: `16953709029119705850`.
 
 # VTT Careers Design System
 
