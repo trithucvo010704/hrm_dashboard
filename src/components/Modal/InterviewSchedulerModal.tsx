@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Send, X } from 'lucide-react';
 import { ApplicationService } from '@/lib/services/application.service';
 import { InterviewService } from '@/lib/services/interview.service';
+import { JobService } from '@/lib/services/job.service';
 import type { ApplicationListItemResponse } from '@/lib/types/application';
 import type { BusinessMember, InterviewInvitation } from '@/lib/types/interview-calendar';
 
@@ -17,9 +18,21 @@ function messageOf(error: unknown) {
   return error instanceof Error ? error.message : 'Không thể tạo lịch phỏng vấn.';
 }
 
+function defaultInterviewDate() {
+  const value = new Date();
+  do {
+    value.setDate(value.getDate() + 1);
+  } while (value.getDay() === 0 || value.getDay() === 6);
+  return [
+    value.getFullYear(),
+    String(value.getMonth() + 1).padStart(2, '0'),
+    String(value.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
 export function InterviewSchedulerModal({ isOpen, onClose, candidate }: InterviewSchedulerModalProps) {
-  const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
+  const [date, setDate] = useState(defaultInterviewDate);
+  const [time, setTime] = useState('09:00');
   const [duration, setDuration] = useState('45');
   const [location, setLocation] = useState('Trực tuyến');
   const [meetingLink, setMeetingLink] = useState('');
@@ -37,12 +50,14 @@ export function InterviewSchedulerModal({ isOpen, onClose, candidate }: Intervie
     let active = true;
     setLoading(true); setError(''); setInvitation(null);
     Promise.all([ApplicationService.getById(candidate.id), InterviewService.getMembers()])
-      .then(([application, businessMembers]) => {
+      .then(async ([application, businessMembers]) => {
         if (!active) return;
-        const currentRound = application.roundHistory.find((round) => round.roundIndex === application.currentRoundIndex);
+        const job = await JobService.getJobById(application.jobId);
+        if (!active) return;
+        const currentRound = job.rounds.find((round) => round.roundIndex === application.currentRoundIndex);
         if (!currentRound) throw new Error('Ứng viên chưa có vòng phỏng vấn hiện tại.');
         const available = businessMembers.filter((member) => member.status === 'ACTIVE' && member.roles.some((role) => ['OWNER', 'ADMIN', 'RECRUITER', 'INTERVIEWER'].includes(role)));
-        setRoundId(currentRound.roundId);
+        setRoundId(currentRound.id);
         setMembers(available);
         if (available[0]) setParticipantIds([available[0].id]);
       })
@@ -56,9 +71,10 @@ export function InterviewSchedulerModal({ isOpen, onClose, candidate }: Intervie
 
   const toggleParticipant = (id: string) => setParticipantIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
   const submit = async () => {
-    if (!date || !time || !roundId || participantIds.length === 0) {
-      setError('Vui lòng chọn ngày, giờ và ít nhất một người phỏng vấn.'); return;
-    }
+    if (!date) { setError('Vui lòng chọn ngày phỏng vấn.'); return; }
+    if (!time) { setError('Vui lòng chọn giờ phỏng vấn.'); return; }
+    if (!roundId) { setError('Không xác định được vòng phỏng vấn hiện tại. Vui lòng đóng và mở lại hồ sơ.'); return; }
+    if (participantIds.length === 0) { setError('Vui lòng chọn ít nhất một người phỏng vấn.'); return; }
     setSubmitting(true); setError(''); setInvitation(null);
     try {
       const interview = await InterviewService.create({
