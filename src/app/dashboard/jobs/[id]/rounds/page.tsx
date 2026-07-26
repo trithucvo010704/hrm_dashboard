@@ -22,6 +22,8 @@ export default function RoundsConfiguratorPage({ params }: { params: Promise<{ i
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
 
   const loadJob = useCallback(async () => {
     try {
@@ -42,6 +44,7 @@ export default function RoundsConfiguratorPage({ params }: { params: Promise<{ i
           failFormId: round.failFormId ?? null,
         })));
       }
+      setIsDirty(false);
     } catch (error) {
       console.error(error);
     } finally {
@@ -57,6 +60,8 @@ export default function RoundsConfiguratorPage({ params }: { params: Promise<{ i
     const newRounds = [...rounds];
     newRounds[index].roundName = newName;
     setRounds(newRounds);
+    setIsDirty(true);
+    setMessage(null);
   };
 
   const handleRoundFormChange = (index: number, field: 'passFormId' | 'failFormId', value: string) => {
@@ -66,15 +71,33 @@ export default function RoundsConfiguratorPage({ params }: { params: Promise<{ i
       [field]: value || null,
     };
     setRounds(newRounds);
+    setIsDirty(true);
+    setMessage(null);
   };
 
   const handleAddRound = () => {
     setRounds([...rounds, { roundIndex: rounds.length, roundName: 'Vòng phỏng vấn mới', passFormId: null, failFormId: null }]);
+    setIsDirty(true);
+    setMessage(null);
   };
 
   const handleDeleteRound = (index: number) => {
     const newRounds = rounds.filter((_, i) => i !== index).map((r, i) => ({ ...r, roundIndex: i }));
     setRounds(newRounds);
+    setIsDirty(true);
+    setMessage(null);
+  };
+
+  const goToJobDetail = () => {
+    router.push(`/dashboard/jobs/${_jobId}`);
+  };
+
+  const requestLeave = () => {
+    if (isDirty) {
+      setShowLeaveConfirm(true);
+      return;
+    }
+    goToJobDetail();
   };
 
   const handleSave = async () => {
@@ -90,8 +113,8 @@ export default function RoundsConfiguratorPage({ params }: { params: Promise<{ i
     setMessage(null);
     try {
       await JobService.updateRounds(_jobId, rounds);
-      setMessage({ type: 'success', text: 'Đã cập nhật cấu hình vòng và mẫu email.' });
-      await loadJob();
+      setIsDirty(false);
+      router.replace(`/dashboard/jobs/${_jobId}?rounds=updated`);
     } catch (err) {
       console.error(err);
       setMessage({ type: 'error', text: 'Đã có lỗi xảy ra khi lưu cấu hình vòng phỏng vấn.' });
@@ -105,6 +128,15 @@ export default function RoundsConfiguratorPage({ params }: { params: Promise<{ i
 
   return (
     <div className="mx-auto max-w-[1440px] py-4 sm:py-6 lg:py-8">
+      <button
+        type="button"
+        onClick={requestLeave}
+        className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm transition hover:border-orange-200 hover:text-orange-700"
+      >
+        <span className="material-symbols-outlined text-xl">arrow_back</span>
+        Quay lại chi tiết Job
+      </button>
+
       {/* Header Section */}
       <section className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -237,8 +269,10 @@ export default function RoundsConfiguratorPage({ params }: { params: Promise<{ i
                 </div>
               </div>
               <button 
+                type="button"
                 onClick={() => handleDeleteRound(index)}
                 disabled={isLocked}
+                aria-label={`Xóa vòng ${index + 1}`}
                 className="p-2 text-[#64748B]/40 hover:text-[#ba1a1a] hover:bg-[#ffdad6]/20 rounded-xl transition-all self-start disabled:cursor-not-allowed disabled:opacity-30"
               >
                 <span className="material-symbols-outlined">delete</span>
@@ -251,6 +285,7 @@ export default function RoundsConfiguratorPage({ params }: { params: Promise<{ i
       {/* Bottom Actions */}
       <div className="mt-8 flex flex-col md:flex-row items-center justify-between gap-6 p-6 bg-white/80 backdrop-blur-md rounded-2xl border border-[#f97316]/20 shadow-xl">
         <button 
+          type="button"
           onClick={handleAddRound}
           disabled={isLocked}
           className="flex items-center gap-2 px-6 py-3 border-2 border-[#f97316]/30 text-[#f97316] hover:bg-[#f97316]/5 rounded-xl font-bold transition-all group disabled:cursor-not-allowed disabled:opacity-40"
@@ -260,18 +295,20 @@ export default function RoundsConfiguratorPage({ params }: { params: Promise<{ i
         </button>
         <div className="flex items-center gap-4 w-full md:w-auto">
           <button 
-            onClick={() => router.back()}
+            type="button"
+            onClick={requestLeave}
             className="px-8 py-3 text-[#584237] hover:bg-black/5 rounded-xl transition-colors font-medium"
           >
-            Hủy
+            Quay lại
           </button>
           <button 
+            type="button"
             onClick={handleSave}
             disabled={!canSave}
             className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-12 py-3 bg-[#f97316] text-white rounded-xl font-bold text-lg shadow-lg transition-all ${!canSave ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-[#f97316]/40 animate-[pulse-primary_2s_infinite]'}`}
           >
             {isSaving && <span className="material-symbols-outlined animate-spin">sync</span>}
-            {isSaving ? 'Đang lưu...' : 'Lưu cấu hình'}
+            {isSaving ? 'Đang lưu...' : 'Lưu và quay lại'}
           </button>
         </div>
       </div>
@@ -284,6 +321,43 @@ export default function RoundsConfiguratorPage({ params }: { params: Promise<{ i
           <p className="text-base text-[#004b74] mt-1">Các thay đổi đối với các vòng phỏng vấn sẽ ảnh hưởng đến tất cả các ứng viên hiện tại trong quy trình tuyển dụng này. Những ứng viên đã vượt qua một số vòng nhất định sẽ giữ nguyên trạng thái hiện tại của họ.</p>
         </div>
       </div>
+
+      {showLeaveConfirm && (
+        <div className="fixed inset-0 z-[120] grid place-items-center bg-black/50 p-4 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="leave-rounds-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+          >
+            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-100 text-amber-700">
+              <span className="material-symbols-outlined">warning</span>
+            </div>
+            <h3 id="leave-rounds-title" className="mt-4 text-xl font-black text-slate-900">
+              Bỏ thay đổi chưa lưu?
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Bạn đã chỉnh cấu hình vòng phỏng vấn. Nếu quay lại bây giờ, những thay đổi này sẽ không được lưu.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowLeaveConfirm(false)}
+                className="min-h-11 rounded-xl px-5 font-bold text-slate-700 hover:bg-slate-100"
+              >
+                Tiếp tục chỉnh
+              </button>
+              <button
+                type="button"
+                onClick={goToJobDetail}
+                className="min-h-11 rounded-xl bg-rose-600 px-5 font-bold text-white hover:bg-rose-700"
+              >
+                Bỏ thay đổi
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
