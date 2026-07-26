@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import { CreateJobRequest } from '@/lib/types/job';
-import ReactMarkdown from 'react-markdown';
 import { formatSalaryRange } from '@/lib/formatters/salary';
+import { JobDescriptionView } from '@/components/Jobs/JobDescriptionView';
 
 interface JobLivePreviewProps {
   data: CreateJobRequest;
@@ -17,9 +17,15 @@ interface JobLivePreviewProps {
 export function JobLivePreview({ data, onChange, onSave, isSaving, isAiGenerating = false, className = "" }: JobLivePreviewProps) {
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [isEditMode, setIsEditMode] = useState(false);
+  const draftMissingCount = [
+    !data.title?.trim(),
+    !data.categoryId,
+    !data.description?.trim(),
+    !Number.isFinite(Number(data.vacancyCount)) || Number(data.vacancyCount) < 1,
+  ].filter(Boolean).length;
 
   return (
-    <section className={`bg-[#f8f9fc] min-h-[460px] relative flex flex-col overflow-hidden ${className}`}>
+    <section className={`flex min-h-[460px] flex-col overflow-hidden bg-[#f8f9fc] ${className}`}>
       {/* Top action bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-5 lg:p-8 pb-4 shrink-0">
         <div className="flex flex-wrap items-center gap-3">
@@ -33,7 +39,7 @@ export function JobLivePreview({ data, onChange, onSave, isSaving, isAiGeneratin
           </button>
         </div>
         <div className="flex items-center gap-2">
-          <button 
+          <button
             type="button"
             aria-label="Xem trước giao diện desktop"
             title="Desktop"
@@ -55,7 +61,7 @@ export function JobLivePreview({ data, onChange, onSave, isSaving, isAiGeneratin
       </div>
 
       {/* Preview Container (Scrollable) */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar flex justify-center items-start p-5 lg:p-8 pt-0 pb-32">
+      <div className="custom-scrollbar flex flex-1 items-start justify-center overflow-y-auto p-5 pb-8 pt-0 lg:p-8 lg:pt-0">
         {/* Device Frame */}
         <div 
           className={`transition-all duration-500 ease-in-out ${
@@ -65,9 +71,9 @@ export function JobLivePreview({ data, onChange, onSave, isSaving, isAiGeneratin
           } ${isEditMode ? 'h-full' : ''}`}
         >
           {/* Scrollable Content inside device */}
-          <div className={`${viewMode === 'mobile' ? 'p-5 sm:p-6' : 'p-6 lg:p-10'} ${isEditMode && viewMode !== 'mobile' ? 'flex flex-col h-full' : ''}`}>
+          <div className={`${viewMode === 'mobile' ? 'p-5 sm:p-6' : 'p-6 lg:p-10'} ${isEditMode && viewMode !== 'mobile' ? 'flex h-full flex-col' : ''}`}>
             {!isEditMode && (
-              <div className="mb-8">
+              <div className="border-b border-slate-100 pb-7">
                 <span className="text-primary font-bold text-xs uppercase tracking-widest bg-primary/10 px-3 py-1 rounded-full">Cơ hội việc làm</span>
                 <h2 className={`font-extrabold mt-4 text-on-surface tracking-tight break-words ${viewMode === 'mobile' ? 'text-2xl' : 'text-3xl lg:text-4xl'}`}>{data?.title || 'Chức danh công việc'}</h2>
                 <div className={`flex flex-wrap items-center mt-5 text-on-surface-variant text-sm font-medium ${viewMode === 'mobile' ? 'gap-2' : 'gap-4'}`}>
@@ -81,13 +87,17 @@ export function JobLivePreview({ data, onChange, onSave, isSaving, isAiGeneratin
                   </span>
                   <span className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-glass-border shadow-sm">
                     <span className="material-symbols-outlined text-[18px] text-primary">schedule</span> 
-                    {data?.workTime || 'Toàn thời gian'}
+                    {data?.workTime || 'Chưa xác định'}
+                  </span>
+                  <span className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-glass-border shadow-sm">
+                    <span className="material-symbols-outlined text-[18px] text-primary">groups</span>
+                    Tuyển {data?.vacancyCount || 1} vị trí
                   </span>
                 </div>
               </div>
             )}
 
-            <div className={`space-y-4 ${isEditMode ? '' : 'mt-8 pb-10 markdown-body'} ${isEditMode && viewMode !== 'mobile' ? 'flex-1 flex flex-col' : ''}`}>
+            <div className={`${isEditMode ? '' : 'mt-6 pb-4'} ${isEditMode && viewMode !== 'mobile' ? 'flex flex-1 flex-col' : ''}`}>
               {isEditMode ? (
                 <div className="flex flex-col h-full">
                   <label className="text-xs font-bold text-text-muted uppercase mb-2">Trình soạn thảo Markdown</label>
@@ -98,60 +108,37 @@ export function JobLivePreview({ data, onChange, onSave, isSaving, isAiGeneratin
                     placeholder="Nhập nội dung JD bằng Markdown..."
                   />
                 </div>
-              ) : data?.description ? (
-                <div className="prose max-w-none text-on-surface-variant">
-                  <ReactMarkdown
-                    components={{
-                      h2: ({ ...props }) => (
-                        <h2 className="text-xl font-bold text-primary mt-8 mb-4 pb-2 border-b border-glass-border flex items-center gap-2" {...props}>
-                          <span className="material-symbols-outlined text-[20px]">label_important</span>
-                          {props.children}
-                        </h2>
-                      ),
-                      ul: ({ ...props }) => (
-                        <ul className="list-disc pl-5 space-y-2.5 mb-6 text-on-surface-variant leading-relaxed" {...props} />
-                      ),
-                      li: ({ ...props }) => (
-                        <li className="pl-1 marker:text-primary/70" {...props} />
-                      ),
-                      p: ({ ...props }) => (
-                        <p className="mb-4 leading-relaxed text-on-surface-variant" {...props} />
-                      ),
-                      strong: ({ ...props }) => (
-                        <strong className="font-semibold text-on-surface" {...props} />
-                      )
-                    }}
-                  >
-                    {data.description}
-                  </ReactMarkdown>
-                </div>
               ) : (
-                <>
-                  <h4 className="font-bold text-lg text-on-surface border-b border-glass-border pb-2 flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">info</span>
-                    Về vị trí này
-                  </h4>
-                  <p className="text-base text-on-surface-variant leading-relaxed">
-                    Nội dung mô tả công việc sẽ xuất hiện ở đây sau khi bạn điền thông tin hoặc dùng AI để sinh.
-                  </p>
-                </>
+                <JobDescriptionView
+                  description={data.description}
+                  compact={viewMode === 'mobile'}
+                  emptyMessage="Bản nháp JD chưa có nội dung."
+                />
               )}
             </div>
           </div>
         </div>
       </div>
 
-      <div className="sticky bottom-0 left-0 right-0 p-4 sm:p-6 bg-gradient-to-t from-white via-white/95 to-transparent flex justify-center pb-4 sm:pb-8 pointer-events-none">
-        <button 
-          onClick={onSave}
-          disabled={isSaving || isAiGenerating}
-          className={`w-full max-w-sm bg-primary text-white font-bold py-4 rounded-xl shadow-[0_8px_30px_rgb(249,115,22,0.3)] hover:shadow-[0_8px_30px_rgb(249,115,22,0.5)] transition-all flex items-center justify-center gap-2 pointer-events-auto ${isSaving || isAiGenerating ? 'opacity-70 cursor-not-allowed' : 'hover:-translate-y-1 active:translate-y-0'}`}
-        >
-          <span className={`material-symbols-outlined ${isSaving || isAiGenerating ? 'animate-spin' : ''}`}>
-            {isSaving || isAiGenerating ? 'sync' : 'check_circle'}
-          </span>
-          {isAiGenerating ? 'Đợi AI sinh JD...' : isSaving ? 'Đang tạo...' : 'Tạo Job (Lưu nháp)'}
-        </button>
+      <div className="shrink-0 border-t border-slate-200 bg-white/95 p-4 backdrop-blur sm:px-6">
+        <div className="mx-auto flex max-w-xl flex-col items-center gap-2">
+          <p className={`text-center text-xs font-semibold ${draftMissingCount ? 'text-amber-700' : 'text-emerald-700'}`}>
+            {draftMissingCount
+              ? `Còn ${draftMissingCount} thông tin bắt buộc để lưu bản nháp.`
+              : 'Đã đủ thông tin để lưu bản nháp. Bạn vẫn có thể bổ sung trước khi publish.'}
+          </p>
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={isSaving || isAiGenerating}
+            className={`flex min-h-12 w-full max-w-sm items-center justify-center gap-2 rounded-xl bg-primary px-5 font-bold text-white shadow-lg transition-all ${isSaving || isAiGenerating ? 'cursor-not-allowed opacity-70' : 'hover:bg-orange-700 active:scale-[0.98]'}`}
+          >
+            <span className={`material-symbols-outlined ${isSaving || isAiGenerating ? 'animate-spin' : ''}`}>
+              {isSaving || isAiGenerating ? 'sync' : 'check_circle'}
+            </span>
+            {isAiGenerating ? 'Đợi AI sinh JD...' : isSaving ? 'Đang tạo...' : 'Tạo Job (Lưu nháp)'}
+          </button>
+        </div>
       </div>
     </section>
   );
