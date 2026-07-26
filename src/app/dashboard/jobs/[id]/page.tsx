@@ -4,9 +4,9 @@ import React, { useState, useEffect, use, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { JobService } from '@/lib/services/job.service';
 import { EditJobModal } from '@/components/Jobs/EditJobModal';
+import { JobDescriptionView } from '@/components/Jobs/JobDescriptionView';
 import { JobResponse } from '@/lib/types/job';
 import { formatSalaryRange } from '@/lib/formatters/salary';
-import ReactMarkdown from 'react-markdown';
 import confetti from 'canvas-confetti';
 
 
@@ -20,6 +20,7 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
   const [isPublishing, setIsPublishing] = useState(false);
   const [showConfirmPublish, setShowConfirmPublish] = useState(false);
   const [publishMessage, setPublishMessage] = useState<string | null>(null);
+  const [pageMessage, setPageMessage] = useState<string | null>(null);
 
   const fetchJob = useCallback(async () => {
     try {
@@ -36,6 +37,15 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
   useEffect(() => {
     fetchJob();
   }, [fetchJob]);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('rounds') !== 'updated') return;
+
+    setPageMessage('Đã lưu cấu hình vòng phỏng vấn và quay lại chi tiết Job.');
+    url.searchParams.delete('rounds');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  }, []);
 
   const handlePublish = async () => {
     setIsPublishing(true);
@@ -99,8 +109,13 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
     job.rounds?.forEach((round, index) => {
       const label = round.roundName || `Vòng ${index + 1}`;
       if (!round.roundName?.trim()) issues.push(`Vòng ${index + 1} thiếu tên.`);
-      if (!round.passFormId) issues.push(`${label} thiếu mẫu email pass.`);
-      if (!round.failFormId) issues.push(`${label} thiếu mẫu email fail.`);
+      const missingTemplates = [
+        !round.passFormId ? 'PASS' : '',
+        !round.failFormId ? 'FAIL' : '',
+      ].filter(Boolean);
+      if (missingTemplates.length) {
+        issues.push(`${label} thiếu mẫu email ${missingTemplates.join(' và ')}.`);
+      }
     });
     return issues;
   }, [job]);
@@ -120,6 +135,27 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 py-4 sm:space-y-6 sm:py-6 lg:space-y-8 lg:py-8">
+      {pageMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800"
+        >
+          <span className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-xl">check_circle</span>
+            {pageMessage}
+          </span>
+          <button
+            type="button"
+            aria-label="Đóng thông báo"
+            onClick={() => setPageMessage(null)}
+            className="grid h-7 w-7 place-items-center rounded-lg hover:bg-emerald-100"
+          >
+            <span className="material-symbols-outlined text-lg">close</span>
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div>
@@ -165,46 +201,46 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
         {/* Left Column - Main Content */}
         <div className="lg:col-span-2 space-y-6">
           {/* Quick Info Bar */}
-          <div className="grid grid-cols-1 gap-4 rounded-2xl border border-glass-border bg-surface-container-low p-6 shadow-sm sm:grid-cols-2 md:grid-cols-4">
-            <div>
+          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-glass-border bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+            <div className="rounded-xl bg-slate-50 p-4">
               <p className="text-xs font-semibold text-text-muted uppercase mb-1">Mức lương</p>
               <p className="font-bold text-on-surface">
                 {formatSalaryRange(job.salaryFrom, job.salaryTo, job.unit)}
               </p>
             </div>
-            <div>
+            <div className="rounded-xl bg-slate-50 p-4">
               <p className="text-xs font-semibold text-text-muted uppercase mb-1">Địa điểm</p>
-              <p className="break-words font-bold text-on-surface">{job.location || 'Chưa cập nhật'}</p>
+              <p className="break-words font-bold text-on-surface">{job.location || 'Chưa xác định'}</p>
             </div>
-            <div>
+            <div className="rounded-xl bg-slate-50 p-4">
               <p className="text-xs font-semibold text-text-muted uppercase mb-1">Hình thức</p>
-              <p className="font-bold text-on-surface">{job.workTime || 'Chưa cập nhật'}</p>
+              <p className="font-bold text-on-surface">{job.workTime || 'Chưa xác định'}</p>
             </div>
-            <div>
+            <div className="rounded-xl bg-slate-50 p-4">
               <p className="text-xs font-semibold text-text-muted uppercase mb-1">Kinh nghiệm</p>
-              <p className="font-bold text-on-surface">{job.yoe ? `${job.yoe} năm` : 'Không yêu cầu'}</p>
+              <p className="font-bold text-on-surface">{job.yoe ? `${job.yoe} năm` : 'Chưa xác định'}</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-4">
+              <p className="text-xs font-semibold text-text-muted uppercase mb-1">Số lượng tuyển</p>
+              <p className="font-bold text-on-surface">{job.vacancyCount || 1} vị trí</p>
             </div>
           </div>
 
           {/* JD Content */}
-          <div className="bg-surface-container-low p-8 rounded-2xl shadow-sm border border-glass-border">
-            <h3 className="text-lg font-bold text-on-surface mb-6 flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary">description</span>
-              Mô tả công việc
-            </h3>
-            <div className="prose prose-slate max-w-none 
-              prose-headings:text-on-surface prose-headings:font-bold
-              prose-h1:text-2xl prose-h2:text-xl prose-h3:text-lg
-              prose-p:text-on-surface-variant prose-p:leading-relaxed
-              prose-li:text-on-surface-variant prose-li:my-1
-              prose-strong:text-on-surface prose-strong:font-bold
-              prose-a:text-primary hover:prose-a:text-primary-dark
-              prose-ul:list-disc prose-ol:list-decimal">
-              <ReactMarkdown>
-                {job.description || '*Chưa có mô tả chi tiết*'}
-              </ReactMarkdown>
+          <section className="overflow-hidden rounded-2xl border border-glass-border bg-white shadow-sm">
+            <div className="border-b border-slate-100 px-6 py-5 sm:px-8">
+              <h3 className="flex items-center gap-2 text-xl font-black text-on-surface">
+                <span className="material-symbols-outlined text-primary">description</span>
+                Mô tả công việc
+              </h3>
+              <p className="mt-1 text-sm text-text-muted">
+                Nội dung chi tiết về vai trò, trách nhiệm và tiêu chí tuyển dụng.
+              </p>
             </div>
-          </div>
+            <div className="px-6 py-6 sm:px-8 sm:py-8">
+              <JobDescriptionView description={job.description} />
+            </div>
+          </section>
         </div>
 
         {/* Right Column - Widgets */}
@@ -323,7 +359,8 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
           onClose={() => setIsEditing(false)}
           onSuccess={() => {
             setIsEditing(false);
-            fetchJob(); // Reload data
+            setPageMessage('Đã lưu thay đổi của bản nháp.');
+            fetchJob();
           }}
         />
       )}

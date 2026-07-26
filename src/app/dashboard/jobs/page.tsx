@@ -31,7 +31,7 @@ export default function JobListPage() {
         const mappedJobs: JobListItem[] = jobsData.content.map((j: JobListItemResponse) => ({
           id: j.id,
           title: j.title,
-          department: j.workTime || 'Toàn thời gian',
+          department: j.workTime || 'Chưa xác định',
           location: j.location || 'Không xác định',
           category: j.categoryName || 'Chung',
           status: j.status === 'ACTIVE' ? 'Hoạt động' : j.status === 'INACTIVE' ? 'Bản nháp' : 'Đã đóng',
