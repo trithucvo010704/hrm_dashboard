@@ -37,6 +37,7 @@ export interface CreateJobRequest {
   salaryTo?: number | null;
   workTime?: string;
   yoe?: number | null;
+  vacancyCount: number;
   unit?: string;
   roundCount: number;
   categoryId: string;
@@ -63,6 +64,7 @@ export interface JobResponse {
   salaryTo: number | null;
   workTime: string | null;
   yoe: number | null;
+  vacancyCount: number;
   unit: string | null;
   roundCount: number;
   roundCountLocked: boolean;
@@ -86,6 +88,7 @@ export interface JobListItemResponse {
   salaryTo: number | null;
   workTime: string | null;
   yoe: number | null;
+  vacancyCount: number;
   unit: string | null;
   roundCount: number;
   status: JobPostStatus;

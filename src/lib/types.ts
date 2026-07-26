@@ -516,6 +516,7 @@ export interface CreateJobRequest {
   salaryTo?: number;
   workTime?: string;
   yoe?: number;
+  vacancyCount?: number;
   unit?: string;
   roundCount: number;
   categoryId?: string;
@@ -540,6 +541,7 @@ export interface JobDto {
   applyUrl: string;
   roundCount: number;
   yoe: number | null;
+  vacancyCount: number;
   categoryId: string | null;
 }
 export enum ApplicationStatusEnum {
@@ -594,7 +596,7 @@ export interface AIProvider {
   id: string;
   name: string;
   code: string;
-  status: "Active" | "Inactive" | "Error";
+  status: "Active" | "Inactive" | "Unconfigured" | "Error";
   lastUsed: string;
   latency: string;
   keyPrefix: string;
@@ -619,6 +621,7 @@ export interface JdGenerateRequest {
   rawRequest?: string;
   keyword: string;
   level: string;
+  vacancyCount?: number;
   jobType: string;
   industry?: string;
   additionalRequirements?: string;
@@ -645,6 +648,7 @@ export interface JobListItemResponse {
   salaryTo: number;
   workTime: string;
   yoe: number;
+  vacancyCount: number;
   unit: string;
   roundCount: number;
   status: string; // ACTIVE, INACTIVE, CLOSED, EXPIRED

@@ -71,6 +71,8 @@ export interface JdGenerateRequest {
   rawRequest?: string;
   keyword: string;
   level: string;
+  yearsOfExperience?: number | null;
+  vacancyCount?: number;
   jobType: string;
   categoryId?: string;
   industry?: string;
@@ -82,13 +84,34 @@ export interface JdGenerateRequest {
 
 export interface JdGenerateResponse {
   title: string;
-  hook?: string | null;
   summary: string;
   responsibilities: string[];
   requirements: string[];
   benefits: string[];
   skills: string[];
   suggestedRounds: { roundIndex: number; roundName: string }[];
+}
+
+export type JdBriefSalaryType = 'NEGOTIABLE' | 'RANGE' | 'UNSPECIFIED';
+
+export interface JdBriefAnalysisResponse {
+  originalBrief: string;
+  title: string;
+  level?: string | null;
+  yearsOfExperience?: number | null;
+  vacancyCount: number;
+  salaryType: JdBriefSalaryType;
+  salaryFrom?: number | null;
+  salaryTo?: number | null;
+  salaryUnit: string;
+  location?: string | null;
+  jobType?: string | null;
+  categoryId?: string | null;
+  categoryName?: string | null;
+  language: 'vi' | 'en';
+  additionalRequirements: string[];
+  missingFields: string[];
+  warnings: string[];
 }
 
 export interface ScheduleRequest {
