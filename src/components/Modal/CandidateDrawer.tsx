@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ApplicationListItemResponse, ApplicationResponse, ApplicationStatusEnum, RoundResult } from '@/lib/types/application';
 import { ApplicationService } from '@/lib/services/application.service';
-import { X, Mail, Phone, Download, Lock, Send, Share, MoveRight, CheckCircle2, Loader2 } from 'lucide-react';
+import { X, Mail, Phone, Download, Lock, Share, MoveRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { InterviewSchedulerModal } from './InterviewSchedulerModal';
 import { getStoredToken } from '@/lib/auth';
 
@@ -60,6 +60,7 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
   const [isCvLoading, setIsCvLoading] = useState(false);
   const [cvLoadError, setCvLoadError] = useState<string | null>(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
+  const [pendingResult, setPendingResult] = useState<RoundResult | null>(null);
   const [note, setNote] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -83,6 +84,7 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
     setCvLoadError(null);
     setActiveTab('overview');
     setFeedback(null);
+    setPendingResult(null);
     async function loadDetail() {
       try {
         const [applicationDetail, cv] = await Promise.all([
@@ -183,10 +185,12 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
       if (result === RoundResult.PASS && !response.isCompleted) {
         setFeedback({ type: 'success', text: `Ứng viên đã qua vòng ${response.evaluatedRoundIndex + 1}. Vòng tiếp theo: ${response.nextRoundName || `Vòng ${(response.nextRoundIndex ?? 0) + 1}`}.` });
       } else if (result === RoundResult.PASS) {
-        setFeedback({ type: 'success', text: 'Ứng viên đã trúng tuyển sau vòng cuối.' });
+        setFeedback({ type: 'success', text: 'Đã ghi nhận trúng tuyển. Email kết quả đang được hệ thống xử lý.' });
       } else {
-        setFeedback({ type: 'success', text: 'Ứng viên đã trượt và quy trình đánh giá kết thúc.' });
+        setFeedback({ type: 'success', text: 'Đã ghi nhận không đạt. Email kết quả đang được hệ thống xử lý.' });
       }
+      setDetail(await ApplicationService.getById(candidate.id));
+      setPendingResult(null);
     } catch (error) {
       console.error(error);
       setFeedback({ type: 'error', text: 'Không đánh giá được ứng viên. Có thể vòng hiện tại đã được đánh giá.' });
@@ -366,15 +370,15 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
               </div>
               <div className="relative">
                 <textarea 
-                  className="w-full bg-white/90 border border-glass-border rounded-xl p-3 pb-10 text-sm focus:ring-2 focus:ring-primary-container/50 focus:border-primary-container transition-all h-28 resize-none shadow-inner" 
-                  placeholder="Thêm nhận xét đánh giá..."
+                  className="h-28 w-full resize-none rounded-xl border border-glass-border bg-white/90 p-3 text-sm shadow-inner transition-all focus:border-primary-container focus:ring-2 focus:ring-primary-container/50"
+                  placeholder="Nhận xét cho vòng hiện tại..."
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
                 />
-                <button type="button" aria-label="Lưu nhận xét nội bộ" className="absolute bottom-2 right-2 p-2 bg-primary-container text-white rounded-lg hover:shadow-lg transition-all active:scale-95">
-                  <Send className="w-4 h-4" />
-                </button>
               </div>
+              <p className="mt-2 text-xs leading-5 text-text-muted">
+                Nhận xét được lưu cùng kết quả khi HR chọn Pass hoặc Fail vòng hiện tại.
+              </p>
             </div>
           </aside>
         </main>
@@ -387,25 +391,27 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
             </button>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:flex md:items-center">
-            <button
-              onClick={() => setShowScheduler(true)}
-              className="px-5 py-2.5 border border-glass-border text-on-surface-variant font-bold rounded-xl hover:bg-surface-container transition-all text-sm"
-            >
-              Đặt lịch
-            </button>
+            {!isCompleted && (
+              <button
+                onClick={() => setShowScheduler(true)}
+                className="px-5 py-2.5 border border-glass-border text-on-surface-variant font-bold rounded-xl hover:bg-surface-container transition-all text-sm"
+              >
+                Đặt lịch phỏng vấn
+              </button>
+            )}
             <button 
-              onClick={() => handleEvaluate(RoundResult.FAIL)}
+              onClick={() => setPendingResult(RoundResult.FAIL)}
               disabled={isEvaluating || isCompleted}
               className="px-6 py-2 border-2 border-error/20 text-error font-bold rounded-xl hover:bg-error/5 transition-all text-sm"
             >
               {isEvaluating ? 'Đang xử lý...' : 'Fail vòng này'}
             </button>
             <button 
-              onClick={() => handleEvaluate(RoundResult.PASS)}
+              onClick={() => setPendingResult(RoundResult.PASS)}
               disabled={isEvaluating || isCompleted}
               className="px-6 py-2.5 bg-primary-container text-white font-bold rounded-xl shadow-[0_8px_16px_-4px_rgba(249,115,22,0.4)] hover:shadow-[0_12px_20px_-4px_rgba(249,115,22,0.5)] hover:-translate-y-0.5 transition-all active:scale-95 flex items-center gap-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isFinalRound ? 'Pass vòng cuối' : 'Pass sang vòng sau'}
+              {isFinalRound ? 'Chốt trúng tuyển' : 'Pass sang vòng sau'}
               {isFinalRound ? <CheckCircle2 className="w-4 h-4" /> : <MoveRight className="w-4 h-4" />}
             </button>
           </div>
@@ -418,6 +424,53 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
         onClose={() => setShowScheduler(false)}
         candidate={candidate}
       />
+
+      {pendingResult && (
+        <div className="fixed inset-0 z-[80] grid place-items-center bg-black/45 p-4" role="presentation">
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="evaluation-confirm-title"
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+          >
+            <h2 id="evaluation-confirm-title" className="text-xl font-black text-slate-900">
+              {pendingResult === RoundResult.PASS
+                ? isFinalRound ? 'Xác nhận chốt trúng tuyển' : 'Xác nhận cho qua vòng'
+                : 'Xác nhận không đạt'}
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              Bạn đang đánh giá <strong>{candidate.candidateFullName}</strong> cho vị trí <strong>{jobTitle}</strong>.
+              Sau khi xác nhận, hệ thống sẽ lưu kết quả và xử lý email theo mẫu đã cấu hình.
+            </p>
+            {isFinalRound && pendingResult === RoundResult.PASS && (
+              <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">
+                Đây là vòng cuối. Ứng viên sẽ được chuyển sang trạng thái trúng tuyển.
+              </p>
+            )}
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={isEvaluating}
+                onClick={() => setPendingResult(null)}
+                className="min-h-11 rounded-xl border border-slate-200 px-5 font-bold text-slate-700"
+              >
+                Quay lại
+              </button>
+              <button
+                type="button"
+                disabled={isEvaluating}
+                onClick={() => void handleEvaluate(pendingResult)}
+                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 font-bold text-white disabled:opacity-60 ${
+                  pendingResult === RoundResult.PASS ? 'bg-orange-600' : 'bg-red-600'
+                }`}
+              >
+                {isEvaluating && <Loader2 className="size-4 animate-spin" />}
+                {isEvaluating ? 'Đang xử lý…' : 'Xác nhận kết quả'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   );
 }
