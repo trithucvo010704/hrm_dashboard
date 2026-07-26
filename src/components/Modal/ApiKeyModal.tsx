@@ -6,24 +6,27 @@ import { AgentCoreService } from "@/lib/services/agent-core.service";
 interface ApiKeyModalProps {
   provider: AIProvider;
   onClose: () => void;
+  onSaved: () => void | Promise<void>;
 }
 
-export default function ApiKeyModal({ provider, onClose }: ApiKeyModalProps) {
+export default function ApiKeyModal({ provider, onClose, onSaved }: ApiKeyModalProps) {
   const [newKey, setNewKey] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [error, setError] = useState("");
 
   const handleUpdateKey = async () => {
     setIsUpdating(true);
+    setError("");
     try {
-      await AgentCoreService.updateApiKey(provider.code, newKey);
-      setIsUpdating(false);
+      await AgentCoreService.updateApiKey(provider.code, newKey.trim());
+      await onSaved();
       onClose();
-      alert("Đã cập nhật API Key thành công!");
-    } catch (error) {
-      console.error(error);
+    } catch (reason) {
+      console.error(reason);
+      setError(reason instanceof Error ? reason.message : "Cập nhật API key thất bại.");
+    } finally {
       setIsUpdating(false);
-      alert("Cập nhật API Key thất bại.");
     }
   };
 
@@ -33,7 +36,9 @@ export default function ApiKeyModal({ provider, onClose }: ApiKeyModalProps) {
         <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <h3 className="text-lg font-bold text-slate-800">Cập nhật API Key</h3>
           <button 
+            type="button"
             onClick={onClose}
+            aria-label="Đóng cửa sổ cập nhật API key"
             className="p-2 text-slate-400 hover:text-slate-600 rounded-lg transition-colors"
           >
             <X className="w-5 h-5" />
@@ -62,25 +67,34 @@ export default function ApiKeyModal({ provider, onClose }: ApiKeyModalProps) {
                 placeholder="sk-..."
               />
               <button 
+                type="button"
                 onClick={() => setShowKey(!showKey)}
+                aria-label={showKey ? "Ẩn API key" : "Hiện API key"}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
               >
                 {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            {error && (
+              <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+                {error}
+              </p>
+            )}
           </div>
         </div>
 
         <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end gap-3">
           <button 
+            type="button"
             onClick={onClose}
             className="px-4 py-2 border border-slate-300 rounded-xl font-semibold text-slate-600 hover:bg-slate-100 transition-colors text-sm"
           >
             Hủy
           </button>
           <button 
+            type="button"
             onClick={handleUpdateKey}
-            disabled={isUpdating || !newKey}
+            disabled={isUpdating || !newKey.trim()}
             className="px-4 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors flex items-center gap-2 text-sm disabled:opacity-50"
           >
             {isUpdating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}

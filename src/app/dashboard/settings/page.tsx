@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { 
   Settings, Key, Shield, FileText, BriefcaseBusiness
 } from "lucide-react";
@@ -18,29 +18,33 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("ai-providers");
   const [selectedProvider, setSelectedProvider] = useState<AIProvider | null>(null);
   const [providers, setProviders] = useState<AIProvider[]>([]);
+  const [providerNotice, setProviderNotice] = useState("");
 
   const handleOpenUpdateModal = (provider: AIProvider) => {
     setSelectedProvider(provider);
   };
 
-  React.useEffect(() => {
-    AgentCoreService.getEnvs()
-      .then((envs) => {
-        setProviders(envs.map((env) => ({
-          id: env.id,
-          name: env.name,
-          code: env.code,
-          status: env.active ? "Active" : "Inactive",
-          lastUsed: env.productionMode ? "Production" : "Local",
-          latency: "N/A",
-          keyPrefix: env.apiKeyConfigured ? "•••••••• configured" : "Chưa cấu hình",
-        })));
-      })
-      .catch((error) => {
-        console.error("Failed to load agent envs", error);
-        setProviders([]);
-      });
+  const loadProviders = useCallback(async () => {
+    try {
+      const envs = await AgentCoreService.getEnvs();
+      setProviders(envs.map<AIProvider>((env) => ({
+        id: env.id,
+        name: env.name,
+        code: env.code,
+        status: !env.active ? "Inactive" : env.apiKeyConfigured ? "Active" : "Unconfigured",
+        lastUsed: env.productionMode ? "Production" : "Local",
+        latency: "N/A",
+        keyPrefix: env.apiKeyConfigured ? "•••••••• đã cấu hình" : "Chưa cấu hình",
+      })));
+    } catch (error) {
+      console.error("Failed to load agent envs", error);
+      setProviders([]);
+    }
   }, []);
+
+  React.useEffect(() => {
+    void loadProviders();
+  }, [loadProviders]);
 
   return (
     <div className="flex-1 overflow-y-auto bg-slate-50 h-full custom-scrollbar">
@@ -97,6 +101,11 @@ export default function SettingsPage() {
 
           {/* Main Content Area */}
           <section className="min-h-[600px] flex-1 rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8">
+            {providerNotice && (
+              <div role="status" aria-live="polite" className="mb-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                {providerNotice}
+              </div>
+            )}
             
             {activeTab === "general" && <GeneralTab />}
             {activeTab === "ai-providers" && <AiProvidersTab providers={providers} onOpenUpdateModal={handleOpenUpdateModal} />}
@@ -125,6 +134,10 @@ export default function SettingsPage() {
         <ApiKeyModal 
           provider={selectedProvider} 
           onClose={() => setSelectedProvider(null)} 
+          onSaved={async () => {
+            await loadProviders();
+            setProviderNotice(`Đã cập nhật API key cho ${selectedProvider.name}.`);
+          }}
         />
       )}
     </div>
