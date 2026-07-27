@@ -1,5 +1,5 @@
 export type InterviewStatus = 'SCHEDULED' | 'CANCELLED' | 'COMPLETED';
-export type CandidateResponseStatus = 'PENDING' | 'CONFIRMED' | 'DECLINED' | 'CHANGE_REQUESTED';
+export type CandidateResponseStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CHANGE_REQUESTED';
 
 export interface BusinessMember {
   id: string;

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Send, X } from 'lucide-react';
 import { ApplicationService } from '@/lib/services/application.service';
 import { InterviewService } from '@/lib/services/interview.service';
+import { ApiError } from '@/lib/api';
 import { JobService } from '@/lib/services/job.service';
 import type { ApplicationListItemResponse } from '@/lib/types/application';
 import type { BusinessMember, InterviewInvitation } from '@/lib/types/interview-calendar';
@@ -15,6 +16,9 @@ interface InterviewSchedulerModalProps {
 }
 
 function messageOf(error: unknown) {
+  if (error instanceof ApiError && error.status === 409) {
+    return 'Không thể tạo lịch vì khung giờ hoặc trạng thái hồ sơ đã thay đổi. Vui lòng kiểm tra lịch và thử lại.';
+  }
   return error instanceof Error ? error.message : 'Không thể tạo lịch phỏng vấn.';
 }
 
@@ -107,7 +111,7 @@ export function InterviewSchedulerModal({ isOpen, onClose, candidate }: Intervie
             <div className="grid gap-4 sm:grid-cols-2"><label className="space-y-1.5 text-sm font-medium">Địa điểm<input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={255} className="min-h-11 w-full rounded-lg border bg-background px-3" /></label><label className="space-y-1.5 text-sm font-medium">Link họp trực tuyến<input type="url" value={meetingLink} onChange={(e) => setMeetingLink(e.target.value)} placeholder="https://…" className="min-h-11 w-full rounded-lg border bg-background px-3" /></label></div>
             <label className="space-y-1.5 text-sm font-medium">Ghi chú<textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={5000} rows={3} className="w-full rounded-lg border bg-background p-3" /></label>
           </>}
-          <div aria-live="polite">{error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}{invitation && <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"><strong>{invitation.simulated ? 'Đã tạo lịch và thư mời mô phỏng.' : 'Đã tạo lịch và gửi thư mời.'}</strong>{invitation.simulated && invitation.previewUrl && <a href={invitation.previewUrl} target="_blank" rel="noreferrer" className="mt-2 block break-all underline">Mở trang xác nhận thử</a>}</div>}</div>
+          <div aria-live="polite">{error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}{invitation && <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"><strong>{invitation.simulated ? 'Đã tạo lịch và thư mời mô phỏng.' : 'Đã tạo lịch và gửi thư mời.'}</strong>{invitation.simulated && <p className="mt-2">Chế độ mô phỏng không gửi email và không hiển thị link phản hồi.</p>}</div>}</div>
         </div>
         <footer className="flex flex-col-reverse gap-3 border-t p-5 sm:flex-row sm:justify-end"><button type="button" onClick={onClose} className="min-h-11 rounded-xl border px-5 font-medium">{invitation ? 'Đóng' : 'Hủy'}</button>{!invitation && <button type="button" onClick={submit} disabled={loading || submitting} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 font-semibold text-white disabled:opacity-50"><Send size={17}/>{submitting ? 'Đang tạo và gửi…' : 'Tạo lịch & gửi thư mời'}</button>}</footer>
       </section>

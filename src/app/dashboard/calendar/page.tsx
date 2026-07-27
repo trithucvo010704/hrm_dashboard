@@ -6,13 +6,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
-  ExternalLink,
   Link2,
   Mail,
   MapPin,
   Users,
 } from 'lucide-react';
 import { InterviewService } from '@/lib/services/interview.service';
+import { ApiError } from '@/lib/api';
 import type {
   GoogleCalendarConnectionStatus,
   InterviewCalendarItem,
@@ -27,6 +27,18 @@ const responseLabel: Record<string, string> = {
   DECLINED: 'Đã từ chối',
   CHANGE_REQUESTED: 'Đề nghị đổi lịch',
 };
+
+const interviewStatusLabel: Record<string, string> = {
+  SCHEDULED: 'Đã lên lịch',
+  COMPLETED: 'Đã hoàn thành',
+  CANCELLED: 'Đã hủy',
+};
+
+function interviewStatusClass(status: string) {
+  if (status === 'COMPLETED') return 'bg-emerald-100 text-emerald-800';
+  if (status === 'CANCELLED') return 'bg-rose-100 text-rose-800';
+  return 'bg-blue-100 text-blue-800';
+}
 
 function startOfDay(date: Date) {
   const value = new Date(date);
@@ -130,7 +142,12 @@ export default function InterviewCalendarPage() {
       setInvitation(await InterviewService.invite(id));
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Không xử lý được thư mời.');
+      setError(reason instanceof ApiError && reason.status === 409
+        ? 'Không thể gửi thư mời vì trạng thái lịch đã thay đổi. Danh sách đã được tải lại để bạn kiểm tra.'
+        : reason instanceof Error ? reason.message : 'Không xử lý được thư mời.');
+      if (reason instanceof ApiError && reason.status === 409) {
+        await load();
+      }
     } finally {
       setSending('');
     }
@@ -214,11 +231,7 @@ export default function InterviewCalendarPage() {
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
             <strong>{invitation.simulated ? 'Đã tạo thư mời mô phỏng.' : 'Đã gửi thư mời.'}</strong>
             <span className="ml-2">Calendar: {invitation.calendarStatus}</span>
-            {invitation.simulated && invitation.previewUrl && (
-              <a className="ml-2 inline-flex items-center gap-1 break-all underline" href={invitation.previewUrl} target="_blank" rel="noreferrer">
-                Mở trang xác nhận thử <ExternalLink size={14} />
-              </a>
-            )}
+            {invitation.simulated && <span className="ml-2">Không gửi email và không hiển thị link phản hồi.</span>}
           </div>
         )}
       </div>
@@ -260,10 +273,13 @@ export default function InterviewCalendarPage() {
                           </div>
                         </div>
                         <div className="flex shrink-0 flex-col gap-2 sm:flex-row lg:items-center">
+                          <span className={`rounded-full px-3 py-2 text-sm font-semibold ${interviewStatusClass(item.status)}`}>
+                            {interviewStatusLabel[item.status] || item.status}
+                          </span>
                           <span className="rounded-full bg-slate-100 px-3 py-2 text-sm font-medium">
                             {responseLabel[item.candidateResponseStatus] || item.candidateResponseStatus}
                           </span>
-                          {item.status === 'SCHEDULED' && item.candidateResponseStatus === 'PENDING' && (
+                          {item.status === 'SCHEDULED' && (
                             <button
                               type="button"
                               disabled={sending === item.id}
@@ -271,7 +287,9 @@ export default function InterviewCalendarPage() {
                               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 font-semibold text-white disabled:opacity-50"
                             >
                               <Mail size={17} />
-                              {sending === item.id ? 'Đang xử lý…' : 'Gửi thư mời'}
+                              {sending === item.id
+                                ? 'Đang xử lý…'
+                                : item.candidateResponseStatus === 'PENDING' ? 'Gửi thư mời' : 'Gửi lại thư mời'}
                             </button>
                           )}
                         </div>
