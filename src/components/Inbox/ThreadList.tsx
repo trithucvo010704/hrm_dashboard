@@ -1,14 +1,18 @@
 import React, { useMemo, useState } from "react";
-import { Search, Globe, MessagesSquare, CheckCircle, Clock } from "lucide-react";
+import { Search, Globe, MessagesSquare, CheckCircle, Clock, ChevronLeft, ChevronRight } from "lucide-react";
 import { SocialInteraction } from "@/lib/types/social";
 
 interface ThreadListProps {
   interactions: SocialInteraction[];
+  total: number;
+  page: number;
+  pageCount: number;
   activeId: string | null;
   onSelect: (id: string) => void;
+  onPageChange: (page: number) => void;
 }
 
-export default function ThreadList({ interactions, activeId, onSelect }: ThreadListProps) {
+export default function ThreadList({ interactions, total, page, pageCount, activeId, onSelect, onPageChange }: ThreadListProps) {
   const [query, setQuery] = useState('');
   const filteredInteractions = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase('vi-VN');
@@ -22,13 +26,16 @@ export default function ThreadList({ interactions, activeId, onSelect }: ThreadL
   return (
     <aside className="flex h-full w-full shrink-0 flex-col overflow-hidden bg-white/40 md:w-[320px] md:border-r md:border-slate-200">
       <div className="p-4 border-b border-slate-200">
-        <h3 className="font-bold text-slate-800 text-lg mb-4">Hội thoại AI</h3>
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h3 className="font-bold text-slate-800 text-lg">Hội thoại AI</h3>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{total}</span>
+        </div>
         <div className="relative">
           <input 
             id="search-messages"
             name="search-messages"
             type="text" 
-            placeholder="Tìm kiếm tin nhắn..." 
+            placeholder="Tìm trong trang này..."
             aria-label="Tìm kiếm hội thoại"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -83,6 +90,29 @@ export default function ThreadList({ interactions, activeId, onSelect }: ThreadL
             </div>
           </button>
         )})}
+      </div>
+      <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-white/70 p-3">
+        <button
+          type="button"
+          aria-label="Trang hội thoại trước"
+          disabled={page <= 0}
+          onClick={() => onPageChange(page - 1)}
+          className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-slate-200 text-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <span className="text-xs font-semibold text-slate-500">
+          Trang {pageCount === 0 ? 0 : page + 1}/{pageCount}
+        </span>
+        <button
+          type="button"
+          aria-label="Trang hội thoại sau"
+          disabled={pageCount === 0 || page >= pageCount - 1}
+          onClick={() => onPageChange(page + 1)}
+          className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-slate-200 text-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
       </div>
     </aside>
   );

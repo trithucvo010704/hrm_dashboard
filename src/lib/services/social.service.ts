@@ -12,6 +12,26 @@ export class SocialService {
     return fetchData<SocialInteraction[]>(`/api/agent/social/interactions?${query.toString()}`);
   }
 
+  static async getAllInteractions(params: { jobId?: string; size?: number } = {}) {
+    const size = params.size ?? 20;
+    const interactions: SocialInteraction[] = [];
+    const seenIds = new Set<string>();
+    let page = 0;
+
+    while (true) {
+      const batch = await this.getInteractions({ jobId: params.jobId, page, size });
+      let added = 0;
+      for (const interaction of batch) {
+        if (seenIds.has(interaction.id)) continue;
+        seenIds.add(interaction.id);
+        interactions.push(interaction);
+        added += 1;
+      }
+      if (batch.length < size || added === 0) return interactions;
+      page += 1;
+    }
+  }
+
   static getInteractionMessages(interactionId: string) {
     return fetchData<InteractionMessage[]>(`/api/agent/social/interactions/${encodeURIComponent(interactionId)}/messages`);
   }

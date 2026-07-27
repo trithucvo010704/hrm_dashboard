@@ -7,6 +7,15 @@ import ChatDetail from "@/components/Inbox/ChatDetail";
 import { SocialService } from "@/lib/services/social.service";
 import { InteractionMessage, SocialInteraction } from "@/lib/types/social";
 
+const SERVER_PAGE_SIZE = 20;
+const INBOX_PAGE_SIZE = 20;
+const SUPPORTED_SOURCES = new Set([
+  'WEB_QA',
+  'FACEBOOK_COMMENT',
+  'FACEBOOK_GROUP_COMMENT',
+  'FACEBOOK_PAGE_COMMENT',
+]);
+
 export default function UnifiedInboxPage() {
   const [interactions, setInteractions] = useState<SocialInteraction[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -18,19 +27,21 @@ export default function UnifiedInboxPage() {
   const [retryingMessageId, setRetryingMessageId] = useState<string | null>(null);
   const [refreshingSuggestionId, setRefreshingSuggestionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeInteraction = interactions.find((item) => item.id === activeId) ?? null;
+  const pageCount = Math.ceil(interactions.length / INBOX_PAGE_SIZE);
+  const visibleInteractions = interactions.slice(page * INBOX_PAGE_SIZE, (page + 1) * INBOX_PAGE_SIZE);
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
     setError(null);
     try {
-      const response = await SocialService.getInteractions({ page: 0, size: 50 });
-      const supported = response.filter((item) => item.source === 'WEB_QA' || [
-        'FACEBOOK_COMMENT', 'FACEBOOK_GROUP_COMMENT', 'FACEBOOK_PAGE_COMMENT',
-      ].includes(item.source));
+      const response = await SocialService.getAllInteractions({ size: SERVER_PAGE_SIZE });
+      const supported = response.filter((item) => SUPPORTED_SOURCES.has(item.source));
       setInteractions(supported);
+      setPage((current) => Math.min(current, Math.max(0, Math.ceil(supported.length / INBOX_PAGE_SIZE) - 1)));
       setActiveId((current) => current && supported.some((item) => item.id === current) ? current : null);
     } catch (refreshError) {
       console.error(refreshError);
@@ -149,7 +160,15 @@ export default function UnifiedInboxPage() {
       <main className="flex-1 p-3 sm:p-6">
         <div className="flex h-[calc(100dvh-150px)] min-h-[560px] overflow-hidden rounded-2xl border border-slate-200 bg-white/60 shadow-sm backdrop-blur-md">
           <div className={`${activeId ? 'hidden md:flex' : 'flex'} h-full w-full md:w-auto`}>
-            <ThreadList interactions={interactions} activeId={activeId} onSelect={setActiveId} />
+            <ThreadList
+              interactions={visibleInteractions}
+              total={interactions.length}
+              page={page}
+              pageCount={pageCount}
+              activeId={activeId}
+              onSelect={setActiveId}
+              onPageChange={setPage}
+            />
           </div>
           {activeInteraction ? (
             <div className={`${activeId ? 'flex' : 'hidden md:flex'} min-w-0 flex-1`}>
