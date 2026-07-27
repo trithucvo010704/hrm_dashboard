@@ -331,24 +331,11 @@ export default function JobDetailsDashboard({ params }: { params: Promise<{ id: 
                 <span className="material-symbols-outlined text-secondary">groups</span>
                 Ứng viên
               </h3>
-              <span className="bg-secondary/10 text-secondary font-bold px-2 py-0.5 rounded text-sm">0 mới</span>
             </div>
             
-            <div className="flex items-center gap-4 mb-6">
-              <div className="flex -space-x-3">
-                {/* Mock avatars */}
-                <div className="w-8 h-8 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center text-[10px] font-bold text-gray-500">?</div>
-                <div className="w-8 h-8 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center text-[10px] font-bold text-gray-500">?</div>
-              </div>
-              <p className="text-xs text-text-muted">Chưa có ứng viên nào.</p>
-            </div>
-
-            <button 
-              className="w-full py-2.5 bg-white text-on-surface font-semibold rounded-xl border border-glass-border hover:bg-black/5 transition-all flex items-center justify-center gap-2 opacity-70 cursor-not-allowed"
-            >
-              <span className="material-symbols-outlined text-[20px]">view_kanban</span>
-              Xem phễu (Sắp ra mắt)
-            </button>
+            <p className="text-sm leading-6 text-text-muted">
+              API chi tiết tin hiện chưa cung cấp số lượng hoặc danh sách ứng viên, nên Dashboard không hiển thị avatar hay số liệu phễu tại đây.
+            </p>
           </div>
         </div>
       </div>

@@ -46,10 +46,10 @@ export default function JobListPage() {
         }));
 
         const mappedStats: JobStat[] = [
-          { label: 'Tổng số vị trí', value: statsData?.totalJobs?.toString() || '0', trend: '+2', trendIcon: 'trending_up', trendColor: 'text-primary' },
-          { label: 'Vị trí đang mở', value: statsData?.activeJobs?.toString() || '0', trend: 'Tăng 15%', trendColor: 'text-secondary' },
-          { label: 'Ứng viên mới', value: statsData?.totalNewApplications?.toString() || '0', badge: '+ Mới', badgeColor: 'bg-primary/20 text-primary' },
-          { label: 'TG tuyển trung bình', value: `${statsData?.avgRecruitmentDays || 0} ngày`, trend: '-2 ngày', trendIcon: 'trending_down', trendColor: 'text-[#006c49]' }
+          { label: 'Tổng số vị trí', value: statsData?.totalJobs?.toString() || '0' },
+          { label: 'Vị trí đang mở', value: statsData?.activeJobs?.toString() || '0' },
+          { label: 'Ứng viên mới', value: statsData?.totalNewApplications?.toString() || '0', badge: 'Mới', badgeColor: 'bg-primary/20 text-primary' },
+          { label: 'TG tuyển trung bình', value: 'Chưa có dữ liệu' }
         ];
 
         setJobs(mappedJobs);
