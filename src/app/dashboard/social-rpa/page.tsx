@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import { BarChart3, Boxes, Cpu, LayoutDashboard, Plus, Target, WandSparkles } from "lucide-react";
+import { AlertTriangle, BarChart3, Boxes, Cpu, LayoutDashboard, Plus, Target, WandSparkles } from "lucide-react";
 import OverviewTab from "@/components/SocialRpa/OverviewTab";
 import CampaignsTab from "@/components/SocialRpa/CampaignsTab";
 import TargetsTab from "@/components/SocialRpa/TargetsTab";
 import WorkersTab from "@/components/SocialRpa/WorkersTab";
 import AnalyticsTab from "@/components/SocialRpa/AnalyticsTab";
 import ResourceManagerTab from "@/components/SocialRpa/ResourceManagerTab";
+import WorkerVerificationsTab from "@/components/SocialRpa/WorkerVerificationsTab";
 
-type SocialRpaTab = "overview" | "campaigns" | "resources" | "targets" | "workers" | "analytics";
+type SocialRpaTab = "overview" | "campaigns" | "resources" | "targets" | "workers" | "verifications" | "analytics";
 
 const tabs: { id: SocialRpaTab; label: string; icon: React.ElementType }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -17,6 +18,7 @@ const tabs: { id: SocialRpaTab; label: string; icon: React.ElementType }[] = [
   { id: "resources", label: "Resources", icon: Boxes },
   { id: "targets", label: "Targets", icon: Target },
   { id: "workers", label: "Workers", icon: Cpu },
+  { id: "verifications", label: "Cần xác minh", icon: AlertTriangle },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
 ];
 
@@ -73,6 +75,7 @@ export default function SocialRPAHubPage() {
         {activeTab === "resources" && <ResourceManagerTab />}
         {activeTab === "targets" && <TargetsTab />}
         {activeTab === "workers" && <WorkersTab />}
+        {activeTab === "verifications" && <WorkerVerificationsTab />}
         {activeTab === "analytics" && <AnalyticsTab />}
       </div>
     </div>
