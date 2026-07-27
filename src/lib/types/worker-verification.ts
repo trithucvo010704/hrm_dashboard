@@ -1,7 +1,3 @@
-export type WorkerVerificationJobType = 'FACEBOOK_POST' | 'FACEBOOK_COMMENT_REPLY';
-
-export type WorkerVerificationStatus = 'PENDING' | 'RESOLVED';
-
 export type WorkerVerificationDecision =
   | 'POST_CONFIRMED'
   | 'POST_NOT_FOUND'
@@ -12,27 +8,31 @@ export type WorkerVerificationDecision =
 export interface WorkerVerificationSummary {
   id: string;
   workerJobId: string;
-  jobType: WorkerVerificationJobType;
-  workerJobStatus: string;
-  status: WorkerVerificationStatus;
-  campaignId?: string | null;
-  campaignName?: string | null;
+  type: string;
+  source: string;
+  status: string;
   targetName?: string | null;
-  createdAt: string;
-  resolvedAt?: string | null;
-  decision?: WorkerVerificationDecision | null;
+  targetUrl?: string | null;
+  postedUrl?: string | null;
+  updatedAt: string;
 }
 
-export interface WorkerVerificationDetail extends WorkerVerificationSummary {
-  slotId?: string | null;
-  targetUrl?: string | null;
-  externalUrl?: string | null;
+export interface WorkerVerificationDetail {
+  summary: WorkerVerificationSummary;
   content?: string | null;
-  lastError?: string | null;
-  resolutionNote?: string | null;
+  errorMessage?: string | null;
 }
 
 export interface ResolveWorkerVerificationRequest {
   decision: WorkerVerificationDecision;
+  postedUrl?: string;
   note?: string;
+}
+
+export interface ResolveWorkerVerificationResponse {
+  id: string;
+  decision: WorkerVerificationDecision;
+  status: string;
+  resolvedAt: string;
+  resolutionNote?: string | null;
 }

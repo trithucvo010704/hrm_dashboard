@@ -1,6 +1,7 @@
 import { fetchData } from '../api';
 import {
   ResolveWorkerVerificationRequest,
+  ResolveWorkerVerificationResponse,
   WorkerVerificationDetail,
   WorkerVerificationSummary,
 } from '../types/worker-verification';
@@ -17,7 +18,7 @@ export class WorkerVerificationService {
   }
 
   static resolve(id: string, request: ResolveWorkerVerificationRequest) {
-    return fetchData<WorkerVerificationDetail>(
+    return fetchData<ResolveWorkerVerificationResponse>(
       `${BASE_PATH}/${encodeURIComponent(id)}/resolve`,
       {
         method: 'POST',
