@@ -1,7 +1,9 @@
 import { fetchData } from '../api';
 import type {
   BusinessMember,
+  CreateAvailabilityExceptionRequest,
   CreateInterviewRequest,
+  InterviewerAvailability,
   InterviewCalendarItem,
   InterviewInvitation,
   GoogleCalendarConnectionStatus,
@@ -30,6 +32,27 @@ export class InterviewService {
 
   static getGoogleCalendarStatus() {
     return fetchData<GoogleCalendarConnectionStatus>('/base/integrations/google-calendar/status');
+  }
+
+  static getAvailability(memberId: string, from: string, to: string) {
+    const query = new URLSearchParams({ from, to });
+    return fetchData<InterviewerAvailability>(
+      `/base/interviewers/${encodeURIComponent(memberId)}/availability?${query.toString()}`,
+    );
+  }
+
+  static addAvailabilityException(memberId: string, request: CreateAvailabilityExceptionRequest) {
+    return fetchData<InterviewerAvailability>(
+      `/base/interviewers/${encodeURIComponent(memberId)}/availability/exceptions`,
+      { method: 'POST', body: JSON.stringify(request) },
+    );
+  }
+
+  static deleteAvailabilityException(memberId: string, exceptionId: string) {
+    return fetchData<void>(
+      `/base/interviewers/${encodeURIComponent(memberId)}/availability/exceptions/${encodeURIComponent(exceptionId)}`,
+      { method: 'DELETE' },
+    );
   }
 
   static async getGoogleCalendarAuthorizeUrl() {

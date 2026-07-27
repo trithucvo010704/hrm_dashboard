@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
+  CalendarPlus,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -11,6 +12,7 @@ import {
   MapPin,
   Users,
 } from 'lucide-react';
+import AvailabilityExceptionsPanel from '@/components/Calendar/AvailabilityExceptionsPanel';
 import { InterviewService } from '@/lib/services/interview.service';
 import { ApiError } from '@/lib/api';
 import type {
@@ -79,6 +81,7 @@ export default function InterviewCalendarPage() {
   const [invitation, setInvitation] = useState<InterviewInvitation | null>(null);
   const [googleStatus, setGoogleStatus] = useState<GoogleCalendarConnectionStatus | null>(null);
   const [connecting, setConnecting] = useState(false);
+  const [showAvailability, setShowAvailability] = useState(false);
 
   const range = useMemo(() => {
     const from = view === 'week' ? mondayOf(anchorDate) : startOfDay(anchorDate);
@@ -189,6 +192,14 @@ export default function InterviewCalendarPage() {
             <Link2 size={17} />
             {connecting ? 'Đang chuyển hướng…' : googleStatus?.connected ? 'Kết nối lại Google' : 'Kết nối Google Calendar'}
           </button>
+          <button
+            type="button"
+            onClick={() => setShowAvailability((current) => !current)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 font-medium"
+          >
+            <CalendarPlus size={17} />
+            {showAvailability ? 'Ẩn lịch rảnh' : 'Quản lý lịch rảnh'}
+          </button>
           <div className="inline-flex rounded-lg border bg-white p-1" aria-label="Chế độ xem lịch">
             {(['day', 'week'] as CalendarView[]).map((mode) => (
               <button
@@ -235,6 +246,8 @@ export default function InterviewCalendarPage() {
           </div>
         )}
       </div>
+
+      {showAvailability && <AvailabilityExceptionsPanel onClose={() => setShowAvailability(false)} />}
 
       {loading ? (
         <div className="space-y-3" aria-label="Đang tải lịch">

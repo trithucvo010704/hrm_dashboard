@@ -64,3 +64,34 @@ export interface GoogleCalendarConnectionStatus {
   calendarId?: string | null;
   lastError?: string | null;
 }
+
+export type AvailabilityExceptionType = 'AVAILABLE' | 'UNAVAILABLE';
+
+export interface AvailabilityWeeklySlot {
+  id: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}
+
+export interface AvailabilityException {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  type: AvailabilityExceptionType;
+  reason?: string | null;
+}
+
+export interface InterviewerAvailability {
+  memberId: string;
+  timezone: string;
+  weeklySlots: AvailabilityWeeklySlot[];
+  exceptions: AvailabilityException[];
+}
+
+export interface CreateAvailabilityExceptionRequest {
+  startsAt: string;
+  endsAt: string;
+  type: AvailabilityExceptionType;
+  reason?: string;
+}
