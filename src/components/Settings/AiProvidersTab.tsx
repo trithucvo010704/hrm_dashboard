@@ -1,5 +1,5 @@
 import React from "react";
-import { Bot, KeyRound, Settings } from "lucide-react";
+import { Bot, KeyRound, Settings, ShieldAlert } from "lucide-react";
 import { AIProvider } from "@/lib/types";
 
 interface AiProvidersTabProps {
@@ -22,6 +22,14 @@ export default function AiProvidersTab({ providers, onOpenUpdateModal }: AiProvi
         <p className="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-600">
           <KeyRound className="h-4 w-4" />
           Catalog được quản trị bằng seed/backend
+        </p>
+      </div>
+
+      <div role="note" className="flex items-start gap-3 border-y border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-950">
+        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
+        <p className="leading-6">
+          Mỗi tác vụ dùng đúng provider đã được cấu hình. Nếu provider đó lỗi, tác vụ sẽ dừng và trả lỗi;
+          hệ thống không tự chuyển sang provider khác.
         </p>
       </div>
 
@@ -68,9 +76,8 @@ export default function AiProvidersTab({ providers, onOpenUpdateModal }: AiProvi
               <p className="font-mono text-sm text-slate-700 tracking-wider">{provider.keyPrefix}</p>
             </div>
 
-            <div className="flex justify-between items-center text-xs text-slate-500 border-t border-slate-100 pt-4">
-              <span>Lần dùng cuối: <strong className="text-slate-700">{provider.lastUsed}</strong></span>
-              <span>Độ trễ (Ping): <strong className="text-green-600">{provider.latency}</strong></span>
+            <div className="border-t border-slate-100 pt-4 text-xs leading-5 text-slate-500">
+              Chưa có telemetry về lần sử dụng gần nhất hoặc độ trễ từ backend.
             </div>
           </div>
         ))}

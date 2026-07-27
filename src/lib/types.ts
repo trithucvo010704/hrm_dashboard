@@ -597,8 +597,6 @@ export interface AIProvider {
   name: string;
   code: string;
   status: "Active" | "Inactive" | "Unconfigured" | "Error";
-  lastUsed: string;
-  latency: string;
   keyPrefix: string;
 }
 

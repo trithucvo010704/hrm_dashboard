@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PublicHeader } from '@/components/Layout/PublicHeader';
 import { GlassCard } from '@/components/UI/GlassCard';
-import { Building, Phone, Share2, CheckCircle, Camera, Globe, Link as LinkIcon, Sparkles } from 'lucide-react';
+import { Building, CircleAlert, Save } from 'lucide-react';
 import { BusinessService } from '@/lib/services/business.service';
 
 export default function OnboardingPage() {
@@ -13,8 +13,7 @@ export default function OnboardingPage() {
     companyName: '',
     phone: '',
     address: '',
-    website: '',
-    avatarUrl: null as File | null
+    website: ''
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -63,35 +62,17 @@ export default function OnboardingPage() {
               <Building size={20} />
             </div>
             <div>
-              <h3 className="font-semibold text-primary">Bước 1 trên 4</h3>
-              <p className="text-xs text-text-muted">Thiết lập hồ sơ</p>
+              <h3 className="font-semibold text-primary">Thiết lập ban đầu</h3>
+              <p className="text-xs text-text-muted">Hồ sơ doanh nghiệp</p>
             </div>
           </div>
 
           <nav className="flex flex-col gap-1">
             <div className="flex items-center gap-3 p-3 bg-secondary-container text-on-secondary-container rounded-lg font-bold">
               <Building size={18} />
-              <span className="text-sm">Company Info</span>
-            </div>
-            <div className="flex items-center gap-3 p-3 text-text-muted hover:bg-surface-container-low rounded-lg transition-all">
-              <Phone size={18} />
-              <span className="text-sm">Contact Details</span>
-            </div>
-            <div className="flex items-center gap-3 p-3 text-text-muted hover:bg-surface-container-low rounded-lg transition-all">
-              <Share2 size={18} />
-              <span className="text-sm">Social Connect</span>
-            </div>
-            <div className="flex items-center gap-3 p-3 text-text-muted hover:bg-surface-container-low rounded-lg transition-all">
-              <CheckCircle size={18} />
-              <span className="text-sm">Review</span>
+              <span className="text-sm">Thông tin công ty</span>
             </div>
           </nav>
-
-          <div className="mt-auto pt-6 border-t border-outline-variant/30">
-            <button className="w-full py-3 border border-outline-variant/50 rounded-lg text-sm font-semibold text-primary hover:bg-primary/5 transition-all">
-              Lưu bản nháp
-            </button>
-          </div>
         </aside>
 
         {/* Main Content */}
@@ -113,24 +94,6 @@ export default function OnboardingPage() {
                 </div>
 
                 <form className="space-y-6" onSubmit={handleSubmit}>
-                  {/* Logo Upload */}
-                  <div className="flex items-center gap-6 pb-6 border-b border-outline-variant/30">
-                    <div className="relative group cursor-pointer">
-                      <div className="w-24 h-24 rounded-full bg-surface-container flex items-center justify-center border-2 border-dashed border-primary/40 overflow-hidden relative">
-                        <Camera className="text-primary opacity-50 group-hover:opacity-0 transition-opacity" size={32} />
-                        <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <span className="text-xs font-bold text-primary">TẢI LÊN</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-on-surface">Tải lên Logo</h4>
-                      <p className="text-xs text-text-muted mb-2">Định dạng PNG, JPG (Tối đa 5MB)</p>
-                      <button className="text-primary text-sm hover:underline font-medium" type="button" onClick={() => document.getElementById('avatar-upload')?.click()}>Chọn ảnh từ máy tính</button>
-                      <input id="avatar-upload" type="file" className="hidden" accept="image/png, image/jpeg" onChange={(e) => setFormData({...formData, avatarUrl: e.target.files?.[0] || null})} />
-                    </div>
-                  </div>
-
                   {/* Form Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
@@ -196,40 +159,19 @@ export default function OnboardingPage() {
               </GlassCard>
             </section>
 
-            {/* Right Panel: Integrations */}
+            {/* Right Panel: persisted-scope guidance */}
             <section className="lg:col-span-4 flex flex-col gap-6">
-              {/* Facebook Integration Card */}
-              <GlassCard className="p-6 border-t-4 border-[#1877F2] shadow-lg relative overflow-hidden group">
-                <div className="absolute inset-0 ai-scan-line pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 rounded-full bg-[#1877F2]/10 flex items-center justify-center">
-                    <Globe className="text-[#1877F2]" size={24} />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-on-surface">Kết nối Fanpage</h3>
-                    <p className="text-xs text-text-muted">Đồng bộ tự động</p>
-                  </div>
-                </div>
-                <p className="text-sm text-on-surface-variant mb-6">Tự động hóa đăng bài viết và phản hồi ứng viên thông qua kênh Facebook của doanh nghiệp.</p>
-                <button className="w-full py-2.5 bg-white border border-outline-variant/50 text-sm font-semibold text-[#1877F2] hover:bg-[#1877F2]/5 rounded-lg flex items-center justify-center gap-2 transition-all">
-                  <LinkIcon size={16} />
-                  Kết nối ngay
-                </button>
-              </GlassCard>
-
-              {/* AI Insights Card */}
-              <GlassCard className="p-6 border-t-4 border-secondary shadow-lg relative bg-white/60">
+              <GlassCard className="p-6 border-t-4 border-secondary shadow-lg bg-white/60">
                 <div className="flex items-center gap-2 mb-3 text-secondary">
-                  <Sparkles size={18} />
-                  <span className="text-xs font-bold uppercase tracking-wider">AI Hỗ trợ</span>
+                  <Save size={18} aria-hidden="true" />
+                  <span className="text-xs font-bold uppercase tracking-wider">Dữ liệu được lưu</span>
                 </div>
-                <p className="text-sm italic text-on-surface-variant mb-4">&quot;Một hồ sơ đầy đủ giúp tăng tỷ lệ phản hồi của các ứng viên hàng đầu lên tới 45%.&quot;</p>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs text-text-muted font-medium">Độ hoàn thiện</span>
-                  <span className="text-xs font-bold text-secondary">25%</span>
-                </div>
-                <div className="w-full h-1.5 bg-secondary/20 rounded-full overflow-hidden">
-                  <div className="h-full bg-secondary w-1/4 rounded-full"></div>
+                <p className="text-sm leading-6 text-on-surface-variant">
+                  Nút Hoàn tất chỉ lưu tên công ty, số điện thoại, địa chỉ và website qua API hồ sơ doanh nghiệp.
+                </p>
+                <div className="mt-4 flex items-start gap-2 border-t border-outline-variant/30 pt-4 text-xs leading-5 text-text-muted">
+                  <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <p>Logo và kết nối mạng xã hội chưa được cấu hình tại bước này.</p>
                 </div>
               </GlassCard>
             </section>

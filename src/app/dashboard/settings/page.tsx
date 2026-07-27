@@ -32,8 +32,6 @@ export default function SettingsPage() {
         name: env.name,
         code: env.code,
         status: !env.active ? "Inactive" : env.apiKeyConfigured ? "Active" : "Unconfigured",
-        lastUsed: env.productionMode ? "Production" : "Local",
-        latency: "N/A",
         keyPrefix: env.apiKeyConfigured ? "•••••••• đã cấu hình" : "Chưa cấu hình",
       })));
     } catch (error) {
@@ -53,7 +51,7 @@ export default function SettingsPage() {
         {/* Header Section */}
         <header className="mb-8">
           <h2 className="text-3xl font-bold text-slate-900 mb-2">Cài đặt Hệ thống</h2>
-          <p className="text-slate-500">Quản lý cấu hình, API Keys, và theo dõi sức khoẻ Agent AI.</p>
+          <p className="text-slate-500">Quản lý cấu hình và API key cho các năng lực của hệ thống.</p>
         </header>
 
         {/* Layout */}
@@ -95,7 +93,7 @@ export default function SettingsPage() {
               onClick={() => setActiveTab("self-healing")}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${activeTab === 'self-healing' ? 'bg-[#f97316]/10 text-[#f97316]' : 'text-slate-600 hover:bg-slate-100'}`}
             >
-              <Shield className="w-5 h-5" /> Self-Healing Vault
+              <Shield className="w-5 h-5" /> Trạng thái vận hành
             </button>
           </aside>
 

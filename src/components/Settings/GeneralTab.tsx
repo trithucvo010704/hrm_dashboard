@@ -6,8 +6,6 @@ export default function GeneralTab() {
   const [generalForm, setGeneralForm] = useState({
     businessName: "",
     supportEmail: "",
-    timezone: "Asia/Ho_Chi_Minh",
-    language: "vi",
     phone: "",
     address: "",
     website: "",
@@ -68,31 +66,40 @@ export default function GeneralTab() {
             <input 
               type="email"
               value={generalForm.supportEmail}
-              onChange={(e) => setGeneralForm({...generalForm, supportEmail: e.target.value})}
+              disabled
+              aria-describedby="support-email-help"
+              className="w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-sm text-slate-500"
+            />
+            <p id="support-email-help" className="text-xs leading-5 text-slate-500">
+              API hồ sơ hiện chỉ cung cấp email này để xem, chưa hỗ trợ chỉnh sửa.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-700">Số điện thoại</label>
+            <input
+              type="tel"
+              value={generalForm.phone}
+              onChange={(e) => setGeneralForm({...generalForm, phone: e.target.value})}
               className="w-full px-4 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#f97316]/30 outline-none text-sm"
             />
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Múi giờ</label>
-            <select 
-              value={generalForm.timezone}
-              onChange={(e) => setGeneralForm({...generalForm, timezone: e.target.value})}
+            <label className="text-sm font-semibold text-slate-700">Website</label>
+            <input
+              type="text"
+              value={generalForm.website}
+              onChange={(e) => setGeneralForm({...generalForm, website: e.target.value})}
               className="w-full px-4 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#f97316]/30 outline-none text-sm"
-            >
-              <option value="Asia/Ho_Chi_Minh">Asia/Ho_Chi_Minh (GMT+7)</option>
-              <option value="UTC">UTC</option>
-            </select>
+            />
           </div>
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Ngôn ngữ mặc định</label>
-            <select 
-              value={generalForm.language}
-              onChange={(e) => setGeneralForm({...generalForm, language: e.target.value})}
+          <div className="space-y-2 xl:col-span-2">
+            <label className="text-sm font-semibold text-slate-700">Địa chỉ</label>
+            <input
+              type="text"
+              value={generalForm.address}
+              onChange={(e) => setGeneralForm({...generalForm, address: e.target.value})}
               className="w-full px-4 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#f97316]/30 outline-none text-sm"
-            >
-              <option value="vi">Tiếng Việt</option>
-              <option value="en">English</option>
-            </select>
+            />
           </div>
         </div>
       </div>

@@ -1,75 +1,43 @@
-import React, { useState } from "react";
-import { Shield, Zap, RefreshCw, CheckCircle, AlertTriangle, Server } from "lucide-react";
+import React from "react";
+import { CircleAlert, FileClock, Shield } from "lucide-react";
 
 export default function SelfHealingTab() {
-  const [isHealing, setIsHealing] = useState(false);
-  const [healLogs, setHealLogs] = useState<string[]>([]);
-
-  const handleRunSelfHealing = () => {
-    setIsHealing(true);
-    setHealLogs(["[SYSTEM] Bắt đầu rà quét trạng thái Agent..."]);
-    
-    setTimeout(() => setHealLogs(prev => [...prev, "[OK] SocialMonitor: Đang hoạt động bình thường."]), 800);
-    setTimeout(() => setHealLogs(prev => [...prev, "[OK] SocialPoster: ChromeDriver phiên bản tương thích."]), 1600);
-    setTimeout(() => setHealLogs(prev => [...prev, "[WARNING] JDReviewer: Tỷ lệ lỗi 15% trong 1h qua (Token limit)."]), 2400);
-    setTimeout(() => setHealLogs(prev => [...prev, "[HEALING] Tự động chuyển đổi Fallback -> Google Gemini."]), 3200);
-    setTimeout(() => {
-      setHealLogs(prev => [...prev, "[SYSTEM] Quy trình Self-Healing hoàn tất. Khôi phục 1 Agent."]);
-      setIsHealing(false);
-    }, 4500);
-  };
-
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      <div className="flex justify-between items-end mb-6">
-        <div>
-          <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-            <Shield className="w-6 h-6 text-green-600" /> Self-Healing Vault
-          </h3>
-          <p className="text-sm text-slate-500 mt-1">Giám sát và tự động phục hồi Agent khi gặp sự cố, lỗi rate-limit hoặc API down.</p>
-        </div>
-        <button 
-          onClick={handleRunSelfHealing}
-          disabled={isHealing}
-          className="px-4 py-2 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 transition-colors flex items-center gap-2 text-sm disabled:opacity-50"
-        >
-          {isHealing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-          Chạy quét ngay
-        </button>
+    <div className="animate-in space-y-8 fade-in duration-300">
+      <div>
+        <h3 className="flex items-center gap-2 text-xl font-bold text-slate-800">
+          <Shield className="h-6 w-6 text-slate-600" aria-hidden="true" /> Trạng thái vận hành Agent
+        </h3>
+        <p className="mt-1 text-sm text-slate-500">
+          Khu vực này chỉ hiển thị dữ liệu giám sát và phục hồi khi backend cung cấp nguồn dữ liệu vận hành.
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-6">
-        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <p className="text-xs text-slate-500 uppercase font-semibold">Tình trạng hệ thống</p>
-          <p className="text-xl font-bold text-green-600 mt-1 flex items-center gap-1"><CheckCircle className="w-5 h-5"/> HEALTHY</p>
+      <section
+        aria-labelledby="self-healing-unavailable-title"
+        className="overflow-hidden rounded-2xl border border-amber-200 bg-amber-50/60"
+      >
+        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:p-6">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-amber-200 bg-white text-amber-700">
+            <CircleAlert className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <h4 id="self-healing-unavailable-title" className="text-lg font-black text-slate-900">
+              Chưa có dữ liệu Self-Healing
+            </h4>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">
+              Backend hiện chưa cung cấp API cho tình trạng tổng thể, lịch sử sự cố hoặc thao tác chạy phục hồi.
+              Vì vậy Dashboard không thể xác nhận hệ thống đang khỏe và không cung cấp nút quét mô phỏng.
+            </p>
+            <div className="mt-4 flex items-start gap-2 border-t border-amber-200 pt-4 text-sm text-slate-600">
+              <FileClock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p>
+                Khi có nguồn telemetry thật, khu vực này mới hiển thị thời điểm, kết quả và bằng chứng của từng lần xử lý.
+              </p>
+            </div>
+          </div>
         </div>
-        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <p className="text-xs text-slate-500 uppercase font-semibold">Lần phục hồi cuối</p>
-          <p className="text-xl font-bold text-slate-800 mt-1">2 giờ trước</p>
-        </div>
-        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <p className="text-xs text-slate-500 uppercase font-semibold">Sự cố trong 24h</p>
-          <p className="text-xl font-bold text-[#f97316] mt-1 flex items-center gap-1"><AlertTriangle className="w-5 h-5"/> 3</p>
-        </div>
-      </div>
-
-      <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-inner">
-        <div className="bg-slate-800 px-4 py-2 border-b border-slate-700 flex items-center gap-2">
-          <Server className="w-4 h-4 text-slate-400" />
-          <span className="text-xs font-mono text-slate-300">System Logs & Healing Monitor</span>
-        </div>
-        <div className="p-4 h-[300px] overflow-y-auto font-mono text-xs text-green-400 space-y-2 custom-scrollbar">
-          {healLogs.length === 0 ? (
-            <div className="text-slate-500">Chưa có logs. Bấm &quot;Chạy quét ngay&quot; để kiểm tra.</div>
-          ) : (
-            healLogs.map((log, index) => (
-              <div key={index} className={`${log.includes('[WARNING]') ? 'text-yellow-400' : log.includes('[HEALING]') ? 'text-[#f97316]' : 'text-green-400'}`}>
-                {log}
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

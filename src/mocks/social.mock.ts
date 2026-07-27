@@ -46,8 +46,6 @@ export const mockAiProviders: AIProvider[] = [
     name: "OpenAI API",
     code: "OPENAI",
     status: "Active",
-    lastUsed: "2 mins ago",
-    latency: "42ms",
     keyPrefix: "sk-proj-4M2...9X3k"
   },
   {
@@ -55,8 +53,6 @@ export const mockAiProviders: AIProvider[] = [
     name: "Google Gemini",
     code: "GEMINI",
     status: "Active",
-    lastUsed: "14 mins ago",
-    latency: "58ms",
     keyPrefix: "AIzaSyB-HqW...kL2p"
   },
   {
@@ -64,8 +60,6 @@ export const mockAiProviders: AIProvider[] = [
     name: "Anthropic Claude",
     code: "ANTHROPIC",
     status: "Inactive",
-    lastUsed: "2 days ago",
-    latency: "-",
     keyPrefix: "sk-ant-api0...2A3"
   }
 ];
