@@ -2,7 +2,7 @@ export type WorkerProfileStatus =
   | 'LOGIN_REQUIRED' | 'READY' | 'CHECKPOINT' | 'BUSY' | 'OFFLINE' | 'ERROR' | 'DISABLED';
 export type FacebookAccountStatus = 'LOGIN_REQUIRED' | 'READY' | 'CHECKPOINT' | 'ERROR' | 'DISABLED';
 export type SocialConnectionStatus = 'UNVERIFIED' | 'HEALTHY' | 'DEGRADED' | 'EXPIRED' | 'ERROR';
-export type SocialPermissionStatus = 'UNKNOWN' | 'ALLOWED' | 'DENIED';
+export type SocialPermissionStatus = 'UNKNOWN' | 'ALLOWED' | 'JOIN_REQUIRED' | 'DENIED';
 export type WebhookHealthStatus = 'NOT_APPLICABLE' | 'PENDING' | 'HEALTHY' | 'ERROR';
 export type SocialMediaAssetType = 'LOGO' | 'BANNER' | 'RECRUITMENT_IMAGE';
 
