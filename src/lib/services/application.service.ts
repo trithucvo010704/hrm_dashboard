@@ -1,7 +1,7 @@
 import { fetchData } from '../api';
 import { PageResponse } from '../types/common';
 import {
-  ApplicationCvUrlResponse,
+  ApplicationCvAccessResponse,
   ApplicationListItemResponse,
   ApplicationResponse,
   ApplicationStatusEnum,
@@ -47,8 +47,13 @@ export class ApplicationService {
     return fetchData<ApplicationResponse>(`/base/applications/${id}`);
   }
 
-  static getCvUrl(id: string) {
-    return fetchData<ApplicationCvUrlResponse>(`/base/applications/${id}/cv-url`);
+  /**
+   * Returns metadata for the authenticated CV proxy. The wire endpoint and its
+   * `url` field retain their legacy names for Backend compatibility; the URL
+   * must still be fetched with a Bearer token.
+   */
+  static getCvAccess(id: string) {
+    return fetchData<ApplicationCvAccessResponse>(`/base/applications/${id}/cv-url`);
   }
 
   static evaluate(id: string, request: EvaluateRoundRequest) {

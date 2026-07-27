@@ -59,7 +59,13 @@ export interface ApplicationResponse {
   roundHistory: RoundStatusResponse[];
 }
 
-export interface ApplicationCvUrlResponse {
+/**
+ * Metadata for the authenticated Backend CV proxy.
+ *
+ * `url` is kept because it is the current wire field. It is not a presigned or
+ * public URL: callers must fetch it with the current Authorization header.
+ */
+export interface ApplicationCvAccessResponse {
   available: boolean;
   url?: string | null;
   message: string;

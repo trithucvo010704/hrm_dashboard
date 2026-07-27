@@ -28,7 +28,7 @@ const getStatusBadge = (status: ApplicationStatusEnum) => {
   }
 };
 
-function resolveAuthenticatedCvUrl(rawUrl: string) {
+function resolveAuthenticatedCvProxyUrl(rawUrl: string) {
   const apiBase = process.env.NEXT_PUBLIC_API_URL;
   if (!apiBase || typeof window === 'undefined') return rawUrl;
 
@@ -55,7 +55,7 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
   const [activeTab, setActiveTab] = useState<'overview' | 'evaluation' | 'notes'>('overview');
   const [showScheduler, setShowScheduler] = useState(false);
   const [detail, setDetail] = useState<ApplicationResponse | null>(null);
-  const [cvUrl, setCvUrl] = useState<string | null>(null);
+  const [cvAccessUrl, setCvAccessUrl] = useState<string | null>(null);
   const [cvObjectUrl, setCvObjectUrl] = useState<string | null>(null);
   const [isCvLoading, setIsCvLoading] = useState(false);
   const [cvLoadError, setCvLoadError] = useState<string | null>(null);
@@ -80,25 +80,25 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
     let mounted = true;
     const candidateId = candidate.id;
     setDetail(null);
-    setCvUrl(null);
+    setCvAccessUrl(null);
     setCvLoadError(null);
     setActiveTab('overview');
     setFeedback(null);
     setPendingResult(null);
     async function loadDetail() {
       try {
-        const [applicationDetail, cv] = await Promise.all([
+        const [applicationDetail, cvAccess] = await Promise.all([
           ApplicationService.getById(candidateId),
-          ApplicationService.getCvUrl(candidateId),
+          ApplicationService.getCvAccess(candidateId),
         ]);
         if (!mounted) return;
         setDetail(applicationDetail);
-        setCvUrl(cv.available ? cv.url || null : null);
+        setCvAccessUrl(cvAccess.available ? cvAccess.url || null : null);
       } catch (error) {
         console.error(error);
         if (mounted) {
           setDetail(null);
-          setCvUrl(null);
+          setCvAccessUrl(null);
         }
       }
     }
@@ -115,7 +115,7 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
     setCvObjectUrl(null);
     setCvLoadError(null);
 
-    if (!isOpen || !cvUrl) {
+    if (!isOpen || !cvAccessUrl) {
       setIsCvLoading(false);
       return;
     }
@@ -128,7 +128,9 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
           throw new Error('Phiên đăng nhập không còn hợp lệ.');
         }
 
-        const response = await fetch(resolveAuthenticatedCvUrl(cvUrl as string), {
+        // The Backend URL is an authenticated proxy, not a presigned/public
+        // object URL. Never append the access token to its query string.
+        const response = await fetch(resolveAuthenticatedCvProxyUrl(cvAccessUrl as string), {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -162,7 +164,7 @@ export function CandidateDrawer({ isOpen, onClose, candidate }: CandidateDrawerP
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [cvUrl, isOpen]);
+  }, [cvAccessUrl, isOpen]);
 
   if (!isOpen || !candidate) return null;
 

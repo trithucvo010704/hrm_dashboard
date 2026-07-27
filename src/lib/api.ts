@@ -86,13 +86,13 @@ api.interceptors.request.use(
   }
 );
 
-// Token-expiry compatibility: some secured endpoints currently return 403 instead of 401.
+// Chỉ 401 biểu thị phiên xác thực không còn hợp lệ. 403 là thiếu quyền và phải giữ nguyên phiên.
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
     if (
-      [401, 403].includes(error.response?.status) &&
+      error.response?.status === 401 &&
       originalRequest &&
       !originalRequest._retry &&
       shouldRequireAuth(originalRequest.url || '')
@@ -133,12 +133,23 @@ function getRequestHeaders(headers: Record<string, string> = {}, body?: unknown)
   return nextHeaders;
 }
 
-function normalizeApiError(error: any, fallbackMessage = 'Không thể kết nối tới máy chủ.') {
-  const responseMessage = error?.response?.data?.message;
-  if (typeof responseMessage === 'string' && responseMessage.trim()) {
-    return new Error(responseMessage.trim());
+export class ApiError extends Error {
+  constructor(message: string, public readonly status?: number) {
+    super(message);
+    this.name = 'ApiError';
   }
-  return error instanceof Error ? error : new Error(fallbackMessage);
+}
+
+function normalizeApiError(error: any, fallbackMessage = 'Không thể kết nối tới máy chủ.') {
+  if (error instanceof ApiError) return error;
+  const responseMessage = error?.response?.data?.message;
+  const message = typeof responseMessage === 'string' && responseMessage.trim()
+    ? responseMessage.trim()
+    : error instanceof Error && error.message
+      ? error.message
+      : fallbackMessage;
+  const status = typeof error?.response?.status === 'number' ? error.response.status : undefined;
+  return new ApiError(message, status);
 }
 
 /**
@@ -215,7 +226,7 @@ export async function fetchData<T>(url: string, options: any = {}): Promise<T> {
     if (result.status === 1) {
       return result.data as T;
     } else {
-      throw new Error(result.message || 'API Error');
+      throw new ApiError(result.message || 'API Error', response.status);
     }
   } catch (error: any) {
     console.error('fetchData failed:', error);
@@ -252,7 +263,7 @@ export async function fetchAgentData<T>(url: string, options: any = {}): Promise
     if (result.success === true) {
       return result.data as T;
     } else {
-      throw new Error(result.message || 'Agent Error');
+      throw new ApiError(result.message || 'Agent Error', response.status);
     }
   } catch (error: any) {
     console.error('fetchAgentData failed:', error);
