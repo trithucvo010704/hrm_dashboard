@@ -33,6 +33,6 @@ export interface ResolveWorkerVerificationResponse {
   id: string;
   decision: WorkerVerificationDecision;
   status: string;
-  resolvedAt: string;
-  resolutionNote?: string | null;
+  processedAt: string;
+  auditPersisted: false;
 }

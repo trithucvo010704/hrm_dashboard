@@ -438,14 +438,14 @@ export default function WorkerVerificationsTab() {
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
                   <p className="font-black">{decisionLabels[resolution.decision]}</p>
                   <p className="mt-1">
-                    Backend phản hồi trạng thái {resolution.status} lúc {formatDate(resolution.resolvedAt)}.
+                    Backend phản hồi trạng thái {resolution.status} lúc {formatDate(resolution.processedAt)}.
                   </p>
-                  {resolution.resolutionNote && (
-                    <p className="mt-2 whitespace-pre-wrap">{resolution.resolutionNote}</p>
+                  {!resolution.auditPersisted && (
+                    <p className="mt-2 text-xs font-semibold text-amber-800">
+                      Audit chưa được lưu bền vững: actor và ghi chú chưa được lưu do hệ thống chưa có
+                      migration tương ứng. Không dùng phản hồi này như lịch sử kiểm toán.
+                    </p>
                   )}
-                  <p className="mt-2 text-xs text-emerald-800/80">
-                    Ghi chú trên chỉ được echo trong response này, không được hiển thị như lịch sử đã lưu.
-                  </p>
                 </div>
               ) : (
                 <div className="space-y-4 border-t border-slate-200 pt-5">
