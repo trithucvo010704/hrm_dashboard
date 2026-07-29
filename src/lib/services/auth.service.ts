@@ -19,6 +19,10 @@ export class AuthService {
     return response;
   }
 
+  static getMe(): Promise<AuthResponse['user']> {
+    return fetchData<AuthResponse['user']>('/base/auth/me');
+  }
+
   /**
    * Logout user and clear tokens
    */
@@ -55,7 +59,11 @@ export class AuthService {
         id: response.businessId,
         email: response.email,
         companyName: response.companyName,
-        avatarUrl: ''
+        avatarUrl: '',
+        principalType: 'TENANT' as const,
+        businessId: response.businessId,
+        memberId: null,
+        roles: ['ADMIN' as const],
       };
       setAuthData(response.accessToken, JSON.stringify(mockUser), response.refreshToken);
     }

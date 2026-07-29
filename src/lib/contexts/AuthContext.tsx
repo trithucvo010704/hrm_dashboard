@@ -2,14 +2,20 @@
 
 import React, { createContext, use, useEffect, useState, useCallback, useMemo } from 'react';
 import { AuthUserDto } from '../types';
-import { restoreAuthSession } from '../api';
+import { refreshAuthSession, restoreAuthSession } from '../api';
 import { AUTH_STATE_CHANGED_EVENT, getStoredUser } from '../auth';
+import { AuthService } from '../services/auth.service';
 
 interface AuthContextType {
   user: AuthUserDto | null;
-  roles: string[];
+  roles: AuthUserDto['roles'];
+  isSuperAdmin: boolean;
   isAdmin: boolean;
+  isUser: boolean;
+  canAccessHrm: boolean;
+  isPlatformOnly: boolean;
   loading: boolean;
+  error: string | null;
   refreshUser: () => Promise<void>;
 }
 
@@ -18,14 +24,26 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUserDto | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchUser = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
       const authenticated = await restoreAuthSession();
-      setUser(authenticated ? getStoredUser<AuthUserDto>() : null);
-    } catch (error) {
-      console.error('Failed to restore auth session:', error);
-      setUser(null);
+      if (!authenticated) {
+        setUser(null);
+        return;
+      }
+      let currentUser = await AuthService.getMe();
+      if (currentUser.principalType === 'PLATFORM' && await refreshAuthSession()) {
+        currentUser = await AuthService.getMe();
+      }
+      setUser(currentUser);
+    } catch (reason) {
+      console.error('Failed to load current principal:', reason);
+      setUser(getStoredUser<AuthUserDto>());
+      setError(reason instanceof Error ? reason.message : 'Không tải được quyền truy cập.');
     } finally {
       setLoading(false);
     }
@@ -34,10 +52,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     void fetchUser();
 
-    const syncStoredUser = () => {
-      setUser(getStoredUser<AuthUserDto>());
-      setLoading(false);
-    };
+    const syncStoredUser = () => void fetchUser();
 
     window.addEventListener(AUTH_STATE_CHANGED_EVENT, syncStoredUser);
     window.addEventListener('storage', syncStoredUser);
@@ -47,16 +62,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [fetchUser]);
 
-  const roles = useMemo<string[]>(() => [], []);
-  const isAdmin = useMemo(() => roles.includes('admin'), [roles]);
+  const roles = useMemo<AuthUserDto['roles']>(() => user?.roles ?? [], [user]);
+  const isSuperAdmin = useMemo(
+    () => roles.includes('SUPER_ADMIN'),
+    [roles],
+  );
+  const isAdmin = useMemo(
+    () => user?.principalType === 'TENANT' && roles.includes('ADMIN'),
+    [roles, user?.principalType],
+  );
+  const isUser = useMemo(
+    () => user?.principalType === 'TENANT' && roles.includes('USER'),
+    [roles, user?.principalType],
+  );
+  const canAccessHrm = Boolean(user?.businessId) && (isAdmin || isUser);
+  const isPlatformOnly = isSuperAdmin && !canAccessHrm;
 
   const value = useMemo(() => ({
     user,
     roles,
+    isSuperAdmin,
     isAdmin,
+    isUser,
+    canAccessHrm,
+    isPlatformOnly,
     loading,
+    error,
     refreshUser: fetchUser
-  }), [user, roles, isAdmin, loading, fetchUser]);
+  }), [user, roles, isSuperAdmin, isAdmin, isUser, canAccessHrm, isPlatformOnly, loading, error, fetchUser]);
 
   return (
     <AuthContext.Provider value={value}>

@@ -2,25 +2,51 @@
 
 import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Header } from "@/components/Layout/Header";
 import { Sidebar } from "@/components/Layout/Sidebar";
 import { SSENotifier } from "@/components/Common/SSENotifier";
 import { useAuth } from "@/lib/contexts/AuthContext";
+import { AccessState } from "@/components/Common/AccessState";
+import { canAccessDashboardPath, getPrincipalHome } from "@/lib/access-control";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const pathname = usePathname() || "/dashboard";
+  const { user, loading, error, isPlatformOnly, canAccessHrm, refreshUser } = useAuth();
 
   useEffect(() => {
     if (!loading && !user) {
       router.replace("/login");
+      return;
     }
-  }, [loading, router, user]);
+    if (!loading && user && isPlatformOnly && pathname === "/dashboard") {
+      router.replace("/dashboard/management/ai");
+    }
+  }, [isPlatformOnly, loading, pathname, router, user]);
 
   if (loading || !user) {
     return <div className="min-h-screen bg-[#f8f9ff]" />;
+  }
+
+  if (error) {
+    return (
+      <AccessState
+        kind="error"
+        homeHref="/login"
+        message={error}
+        onRetry={() => void refreshUser()}
+      />
+    );
+  }
+
+  if (isPlatformOnly && pathname === "/dashboard") {
+    return <div className="min-h-screen bg-[#f8f9ff]" />;
+  }
+
+  if (!canAccessDashboardPath(user, pathname)) {
+    return <AccessState kind="forbidden" homeHref={getPrincipalHome(user)} />;
   }
 
   return (
@@ -60,7 +86,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      <SSENotifier />
+      {canAccessHrm && <SSENotifier />}
     </div>
   );
 }

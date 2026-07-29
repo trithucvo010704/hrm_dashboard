@@ -7,7 +7,7 @@ import { InterviewService } from '@/lib/services/interview.service';
 import type {
   AvailabilityException,
   AvailabilityExceptionType,
-  BusinessMember,
+  BusinessMemberOption,
   CreateAvailabilityExceptionRequest,
   InterviewerAvailability,
 } from '@/lib/types/interview-calendar';
@@ -51,7 +51,7 @@ function displayRange(exception: AvailabilityException) {
 }
 
 export default function AvailabilityExceptionsPanel({ onClose }: Props) {
-  const [members, setMembers] = useState<BusinessMember[]>([]);
+  const [members, setMembers] = useState<BusinessMemberOption[]>([]);
   const [memberId, setMemberId] = useState('');
   const [availability, setAvailability] = useState<InterviewerAvailability | null>(null);
   const [loadingMembers, setLoadingMembers] = useState(true);
@@ -92,10 +92,9 @@ export default function AvailabilityExceptionsPanel({ onClose }: Props) {
       setLoadingMembers(true);
       setError('');
       try {
-        const response = await InterviewService.getMembers();
-        const activeMembers = response.filter((member) => member.status === 'ACTIVE');
-        setMembers(activeMembers);
-        const firstMemberId = activeMembers[0]?.id ?? '';
+        const response = await InterviewService.getMemberOptions();
+        setMembers(response);
+        const firstMemberId = response[0]?.id ?? '';
         setMemberId(firstMemberId);
         if (firstMemberId) await loadAvailability(firstMemberId);
       } catch (reason) {

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { PublicHeader } from '@/components/Layout/PublicHeader';
 import { PublicFooter } from '@/components/Layout/PublicFooter';
 import { GlassCard } from '@/components/UI/GlassCard';
-import { GoogleOAuthProvider, GoogleLogin, CredentialResponse } from '@react-oauth/google';
+import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
 import { AuthService } from '@/lib/services/auth.service';
 import { restoreAuthSession } from '@/lib/api';
 
@@ -50,7 +50,6 @@ export default function LoginPage() {
   };
 
   return (
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <div className="flex min-h-screen flex-col overflow-x-hidden bg-bg-public text-on-surface antialiased">
         <PublicHeader />
         <main className="flex flex-1 flex-col overflow-hidden bg-dashboard pt-[64px] md:flex-row">
@@ -112,6 +111,5 @@ export default function LoginPage() {
         </main>
         <PublicFooter />
       </div>
-    </GoogleOAuthProvider>
   );
 }

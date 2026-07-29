@@ -1,22 +1,25 @@
 import { fetchData } from '../api';
 import type {
-  BusinessMember,
+  BusinessMemberOption,
   CreateAvailabilityExceptionRequest,
   CreateInterviewRequest,
   InterviewerAvailability,
   InterviewCalendarItem,
   InterviewInvitation,
   GoogleCalendarConnectionStatus,
+  ReplaceWeeklyAvailabilityRequest,
+  UpdateInterviewRequest,
 } from '../types/interview-calendar';
 
 export class InterviewService {
-  static getMembers() {
-    return fetchData<BusinessMember[]>('/base/business-members');
+  static getMemberOptions() {
+    return fetchData<BusinessMemberOption[]>('/base/business-members/options');
   }
 
-  static getRange(from: string, to: string) {
+  static getRange(from: string, to: string, businessId?: string) {
     const query = new URLSearchParams({ from, to });
-    return fetchData<InterviewCalendarItem[]>(`/base/interviews?${query}`);
+    const root = businessId ? `/api/admin/businesses/${encodeURIComponent(businessId)}/interviews` : '/base/interviews';
+    return fetchData<InterviewCalendarItem[]>(`${root}?${query}`);
   }
 
   static create(request: CreateInterviewRequest) {
@@ -34,25 +37,53 @@ export class InterviewService {
     return fetchData<GoogleCalendarConnectionStatus>('/base/integrations/google-calendar/status');
   }
 
-  static getAvailability(memberId: string, from: string, to: string) {
+  static getAvailability(memberId: string, from: string, to: string, businessId?: string) {
     const query = new URLSearchParams({ from, to });
+    const root = businessId
+      ? `/api/admin/businesses/${encodeURIComponent(businessId)}/members/${encodeURIComponent(memberId)}/availability`
+      : `/base/interviewers/${encodeURIComponent(memberId)}/availability`;
     return fetchData<InterviewerAvailability>(
-      `/base/interviewers/${encodeURIComponent(memberId)}/availability?${query.toString()}`,
+      `${root}?${query.toString()}`,
     );
   }
 
-  static addAvailabilityException(memberId: string, request: CreateAvailabilityExceptionRequest) {
+  static replaceWeeklyAvailability(memberId: string, request: ReplaceWeeklyAvailabilityRequest, businessId?: string) {
+    const root = businessId
+      ? `/api/admin/businesses/${encodeURIComponent(businessId)}/members/${encodeURIComponent(memberId)}/availability`
+      : `/base/interviewers/${encodeURIComponent(memberId)}/availability`;
+    return fetchData<InterviewerAvailability>(root, { method: 'PUT', body: JSON.stringify(request) });
+  }
+
+  static addAvailabilityException(memberId: string, request: CreateAvailabilityExceptionRequest, businessId?: string) {
+    const root = businessId
+      ? `/api/admin/businesses/${encodeURIComponent(businessId)}/members/${encodeURIComponent(memberId)}/availability`
+      : `/base/interviewers/${encodeURIComponent(memberId)}/availability`;
     return fetchData<InterviewerAvailability>(
-      `/base/interviewers/${encodeURIComponent(memberId)}/availability/exceptions`,
+      `${root}/exceptions`,
       { method: 'POST', body: JSON.stringify(request) },
     );
   }
 
-  static deleteAvailabilityException(memberId: string, exceptionId: string) {
+  static deleteAvailabilityException(memberId: string, exceptionId: string, businessId?: string) {
+    const root = businessId
+      ? `/api/admin/businesses/${encodeURIComponent(businessId)}/members/${encodeURIComponent(memberId)}/availability`
+      : `/base/interviewers/${encodeURIComponent(memberId)}/availability`;
     return fetchData<void>(
-      `/base/interviewers/${encodeURIComponent(memberId)}/availability/exceptions/${encodeURIComponent(exceptionId)}`,
+      `${root}/exceptions/${encodeURIComponent(exceptionId)}`,
       { method: 'DELETE' },
     );
+  }
+
+  static update(interviewId: string, request: UpdateInterviewRequest, businessId?: string) {
+    const root = businessId ? `/api/admin/businesses/${encodeURIComponent(businessId)}/interviews` : '/base/interviews';
+    return fetchData<InterviewCalendarItem>(`${root}/${encodeURIComponent(interviewId)}`, {
+      method: 'PATCH', body: JSON.stringify(request),
+    });
+  }
+
+  static changeStatus(interviewId: string, action: 'cancel' | 'complete', businessId?: string) {
+    const root = businessId ? `/api/admin/businesses/${encodeURIComponent(businessId)}/interviews` : '/base/interviews';
+    return fetchData<InterviewCalendarItem>(`${root}/${encodeURIComponent(interviewId)}/${action}`, { method: 'POST' });
   }
 
   static async getGoogleCalendarAuthorizeUrl() {

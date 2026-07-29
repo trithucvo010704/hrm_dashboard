@@ -93,7 +93,7 @@ export default function CategorySettingsTab() {
           <BriefcaseBusiness className="h-6 w-6 text-orange-600" /> Ngành nghề tuyển dụng
         </h3>
         <p className="mt-2 text-sm leading-6 text-slate-500">
-          Ngành hệ thống dùng chung cho mọi doanh nghiệp. OWNER/ADMIN có thể bổ sung ngành riêng; dữ liệu này được dùng trực tiếp khi tạo Job và sinh JD.
+          Ngành hệ thống dùng chung cho mọi doanh nghiệp. ADMIN có thể bổ sung ngành riêng; dữ liệu này được dùng trực tiếp khi tạo Job và sinh JD.
         </p>
       </div>
 
@@ -129,7 +129,7 @@ export default function CategorySettingsTab() {
 
       {!canManage && (
         <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-          Bạn có quyền xem và sử dụng ngành nghề. Chỉ OWNER hoặc ADMIN được quản lý ngành nghề riêng của doanh nghiệp.
+          Bạn có quyền xem và sử dụng ngành nghề. Chỉ ADMIN được quản lý ngành nghề riêng của doanh nghiệp.
         </div>
       )}
 

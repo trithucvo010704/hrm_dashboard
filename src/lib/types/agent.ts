@@ -4,8 +4,44 @@ export interface AgentEnvSummary {
   name: string;
   provider: string;
   productionMode: boolean;
+  projectId?: string | null;
+  location?: string | null;
   active: boolean;
   apiKeyConfigured: boolean;
+  serviceAccountConfigured: boolean;
+}
+
+export interface AgentModelSummary {
+  id: string;
+  code: string;
+  name: string;
+  provider: string;
+  modelName: string;
+  supportsTools: boolean;
+  supportsVision: boolean;
+  maxTokens?: number | null;
+  active: boolean;
+}
+
+export interface AgentToolServerSummary {
+  id: string;
+  code: string;
+  name: string;
+  url: string;
+  endpoint: string;
+  authHeaderName?: string | null;
+  authConfigured: boolean;
+  active: boolean;
+}
+
+export interface AgentOverviewSummary {
+  providers: number;
+  models: number;
+  activeBrains: number;
+  activeAgents: number;
+  activeSkills: number;
+  activeToolServers: number;
+  responseLogs: number;
 }
 
 export interface AgentBrainSummary {
@@ -17,9 +53,15 @@ export interface AgentBrainSummary {
   modelCode: string;
   modelName: string;
   envCode: string;
-  apiKeyConfigured: boolean;
+  envApiKeyConfigured: boolean;
+  systemInstruction: string;
+  promptTemplate?: string | null;
   temperature?: number | null;
   maxTokens?: number | null;
+  thinkingLevel?: string | null;
+  googleSearch: boolean;
+  includeThoughts: boolean;
+  toolServerCodes: string[];
   active: boolean;
 }
 
@@ -44,7 +86,35 @@ export interface AgentSkillSummary {
   provider?: string | null;
   modelName?: string | null;
   sortOrder?: number | null;
+  inputSchemaJson?: string | null;
+  outputSchemaJson?: string | null;
+  maxAiAttempts?: number | null;
   active: boolean;
+}
+
+export interface AgentEnvRequest {
+  code?: string; name?: string; provider?: string; productionMode?: boolean;
+  projectId?: string; location?: string; apiKey?: string; serviceAccountJson?: string; active?: boolean;
+}
+export interface AgentModelRequest {
+  code?: string; name?: string; provider?: string; modelName?: string;
+  supportsTools?: boolean; supportsVision?: boolean; maxTokens?: number; active?: boolean;
+}
+export interface AgentBrainRequest {
+  code?: string; name?: string; description?: string; modelCode?: string; envCode?: string;
+  systemInstruction?: string; promptTemplate?: string; temperature?: number; maxTokens?: number;
+  thinkingLevel?: string; googleSearch?: boolean; includeThoughts?: boolean; toolServerCodes?: string[]; active?: boolean;
+}
+export interface AssistantAgentRequest {
+  code?: string; name?: string; description?: string; category?: string; active?: boolean;
+}
+export interface AgentSkillRequest {
+  code?: string; assistantAgentCode?: string; name?: string; description?: string; brainCode?: string;
+  inputSchemaJson?: string; outputSchemaJson?: string; sortOrder?: number; maxAiAttempts?: number; active?: boolean;
+}
+export interface AgentToolServerRequest {
+  code?: string; name?: string; url?: string; endpoint?: string;
+  authHeaderName?: string; authToken?: string; active?: boolean;
 }
 
 export interface AgentResponseLogSummary {
@@ -62,6 +132,29 @@ export interface AgentResponseLogSummary {
   errorMessage?: string | null;
   processingTimeMs?: number | null;
   createdAt: string;
+}
+
+export interface AgentRuntimeChatRequest {
+  brainCode: string;
+  conversationId?: string;
+  message: string;
+  variables: Record<string, unknown>;
+}
+
+export interface AgentRuntimeSkillChatRequest {
+  assistantAgentCode: string;
+  skillCode: string;
+  conversationId?: string;
+  message: string;
+  variables: Record<string, unknown>;
+}
+
+export interface AgentRuntimeResult {
+  success: boolean;
+  brainId: string;
+  conversationId: string;
+  outputText: string;
+  processingTimeMs: number;
 }
 
 export interface JdGenerateRequest {

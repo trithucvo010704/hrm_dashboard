@@ -7,7 +7,7 @@ import { InterviewService } from '@/lib/services/interview.service';
 import { ApiError } from '@/lib/api';
 import { JobService } from '@/lib/services/job.service';
 import type { ApplicationListItemResponse } from '@/lib/types/application';
-import type { BusinessMember, InterviewInvitation } from '@/lib/types/interview-calendar';
+import type { BusinessMemberOption, InterviewInvitation } from '@/lib/types/interview-calendar';
 
 interface InterviewSchedulerModalProps {
   isOpen: boolean;
@@ -41,7 +41,7 @@ export function InterviewSchedulerModal({ isOpen, onClose, candidate }: Intervie
   const [location, setLocation] = useState('Trực tuyến');
   const [meetingLink, setMeetingLink] = useState('');
   const [note, setNote] = useState('');
-  const [members, setMembers] = useState<BusinessMember[]>([]);
+  const [members, setMembers] = useState<BusinessMemberOption[]>([]);
   const [participantIds, setParticipantIds] = useState<string[]>([]);
   const [roundId, setRoundId] = useState('');
   const [loading, setLoading] = useState(false);
@@ -53,17 +53,16 @@ export function InterviewSchedulerModal({ isOpen, onClose, candidate }: Intervie
     if (!isOpen || !candidate) return;
     let active = true;
     setLoading(true); setError(''); setInvitation(null);
-    Promise.all([ApplicationService.getById(candidate.id), InterviewService.getMembers()])
+    Promise.all([ApplicationService.getById(candidate.id), InterviewService.getMemberOptions()])
       .then(async ([application, businessMembers]) => {
         if (!active) return;
         const job = await JobService.getJobById(application.jobId);
         if (!active) return;
         const currentRound = job.rounds.find((round) => round.roundIndex === application.currentRoundIndex);
         if (!currentRound) throw new Error('Ứng viên chưa có vòng phỏng vấn hiện tại.');
-        const available = businessMembers.filter((member) => member.status === 'ACTIVE' && member.roles.some((role) => ['OWNER', 'ADMIN', 'RECRUITER', 'INTERVIEWER'].includes(role)));
         setRoundId(currentRound.id);
-        setMembers(available);
-        if (available[0]) setParticipantIds([available[0].id]);
+        setMembers(businessMembers);
+        if (businessMembers[0]) setParticipantIds([businessMembers[0].id]);
       })
       .catch((reason) => active && setError(messageOf(reason)))
       .finally(() => active && setLoading(false));

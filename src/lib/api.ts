@@ -40,7 +40,10 @@ async function refreshAccessToken(): Promise<string | null> {
         return auth.accessToken;
       })
       .catch((error) => {
-        console.error('Token refresh failed:', error);
+        const status = error?.response?.status;
+        if (![400, 401, 403].includes(status)) {
+          console.error('Token refresh failed:', error);
+        }
         clearAuthData();
         return null;
       })
@@ -60,6 +63,10 @@ async function requireAccessToken() {
 
 export async function restoreAuthSession(): Promise<boolean> {
   return Boolean(await requireAccessToken());
+}
+
+export async function refreshAuthSession(): Promise<boolean> {
+  return Boolean(await refreshAccessToken());
 }
 
 function shouldRequireAuth(url: string) {

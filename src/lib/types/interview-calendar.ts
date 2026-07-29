@@ -1,12 +1,11 @@
 export type InterviewStatus = 'SCHEDULED' | 'CANCELLED' | 'COMPLETED';
 export type CandidateResponseStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CHANGE_REQUESTED';
 
-export interface BusinessMember {
+export interface BusinessMemberOption {
   id: string;
   email: string;
   fullName: string;
-  status: 'ACTIVE' | 'INVITED' | 'INACTIVE';
-  roles: Array<'OWNER' | 'ADMIN' | 'RECRUITER' | 'INTERVIEWER'>;
+  jobTitle?: string | null;
 }
 
 export interface InterviewParticipant {
@@ -94,4 +93,19 @@ export interface CreateAvailabilityExceptionRequest {
   endsAt: string;
   type: AvailabilityExceptionType;
   reason?: string;
+}
+
+export interface ReplaceWeeklyAvailabilityRequest {
+  timezone: string;
+  slots: Array<{ dayOfWeek: number; startTime: string; endTime: string }>;
+}
+
+export interface UpdateInterviewRequest {
+  scheduledAt?: string;
+  durationMinutes?: number;
+  timezone?: string;
+  location?: string;
+  meetingLink?: string;
+  notes?: string;
+  participantIds?: string[];
 }

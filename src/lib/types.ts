@@ -19,6 +19,10 @@ export interface AuthUserDto {
   email: string;
   companyName: string;
   avatarUrl: string;
+  principalType: 'PLATFORM' | 'TENANT';
+  businessId: string | null;
+  memberId: string | null;
+  roles: Array<'SUPER_ADMIN' | 'ADMIN' | 'USER'>;
 }
 
 export interface AuthResponse {
