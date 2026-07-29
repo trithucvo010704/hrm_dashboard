@@ -33,6 +33,9 @@ export function canAccessDashboardPath(user: AuthUserDto | null, pathname: strin
   if (pathname.startsWith('/dashboard/management/ai')) {
     return isSuperAdmin;
   }
+  if (pathname.startsWith('/dashboard/management/platform-administrators')) {
+    return isSuperAdmin;
+  }
   if (
     pathname.startsWith('/dashboard/management/team-members')
     || pathname.startsWith('/dashboard/management/users')

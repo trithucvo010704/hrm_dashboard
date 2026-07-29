@@ -42,10 +42,18 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
       href: '/dashboard/management/team-members',
       label: 'Team Members',
       icon: UsersRound,
+      activePaths: [
+        '/dashboard/management/team-members',
+        '/dashboard/management/platform-administrators',
+      ],
       children: [
         { href: '/dashboard/management/team-members#members', label: 'Danh sách thành viên' },
         { href: '/dashboard/management/team-members#add-member', label: 'Thêm thành viên' },
         { href: '/dashboard/management/team-members#scheduling', label: 'Lịch/phân công phỏng vấn' },
+        ...(isSuperAdmin ? [{
+          href: '/dashboard/management/platform-administrators',
+          label: 'Platform Administrators',
+        }] : []),
       ],
     }] : []),
     ...(isAdmin ? [{ href: '/dashboard/settings', label: 'Settings', icon: Settings }] : []),
@@ -76,9 +84,10 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
     href: string;
     label: string;
     icon: React.ElementType;
+    activePaths?: string[];
     children?: Array<{ href: string; label: string }>;
   }) => {
-    const isActive = pathname.startsWith(item.href);
+    const isActive = (item.activePaths ?? [item.href]).some((path) => pathname.startsWith(path));
     const Icon = item.icon;
     if (item.children) {
       const isExpanded = expanded[item.href] ?? isActive;
@@ -101,14 +110,18 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
           {isExpanded && (
             <div className="ml-5 mt-1 space-y-0.5 border-l border-slate-200 pl-3">
               {item.children.map((child) => (
-                <a
+                <Link
                   key={child.href}
                   href={child.href}
                   onClick={onNavigate}
-                  className="block rounded-lg px-2 py-1.5 text-xs font-semibold leading-4 text-slate-500 hover:bg-orange-50 hover:text-orange-600"
+                  className={`block rounded-lg px-2 py-1.5 text-xs font-semibold leading-4 ${
+                    !child.href.includes('#') && pathname === child.href
+                      ? 'bg-orange-50 text-orange-600'
+                      : 'text-slate-500 hover:bg-orange-50 hover:text-orange-600'
+                  }`}
                 >
                   {child.label}
-                </a>
+                </Link>
               ))}
             </div>
           )}
