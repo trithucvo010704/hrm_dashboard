@@ -2,18 +2,20 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  Settings, Shield, FileText, BriefcaseBusiness
+  Settings, Shield, FileText, BriefcaseBusiness, Mail
 } from "lucide-react";
 
 import GeneralTab from "@/components/Settings/GeneralTab";
 import SelfHealingTab from "@/components/Settings/SelfHealingTab";
 import EmailTemplatesTab from "@/components/Settings/EmailTemplatesTab";
 import CategorySettingsTab from "@/components/Settings/CategorySettingsTab";
+import SmtpSettingsTab from "@/components/Settings/SmtpSettingsTab";
 
 const SETTINGS_TABS = [
   "categories",
   "general",
   "email-templates",
+  "outbound-email",
   "operations",
 ] as const;
 
@@ -87,6 +89,12 @@ export default function SettingsPage() {
             >
               <FileText className="w-5 h-5" /> Email Templates
             </button>
+            <button
+              onClick={() => selectTab("outbound-email")}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${activeTab === 'outbound-email' ? 'bg-[#f97316]/10 text-[#f97316]' : 'text-slate-600 hover:bg-slate-100'}`}
+            >
+              <Mail className="w-5 h-5" /> Email gửi đi
+            </button>
             <button 
               onClick={() => selectTab("operations")}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${activeTab === 'operations' ? 'bg-[#f97316]/10 text-[#f97316]' : 'text-slate-600 hover:bg-slate-100'}`}
@@ -100,6 +108,7 @@ export default function SettingsPage() {
             {activeTab === "general" && <GeneralTab />}
             {activeTab === "operations" && <SelfHealingTab />}
             {activeTab === "email-templates" && <EmailTemplatesTab />}
+            {activeTab === "outbound-email" && <SmtpSettingsTab />}
             {activeTab === "categories" && <CategorySettingsTab />}
           </section>
         </div>
