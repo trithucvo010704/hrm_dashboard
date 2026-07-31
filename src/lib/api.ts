@@ -141,7 +141,11 @@ function getRequestHeaders(headers: Record<string, string> = {}, body?: unknown)
 }
 
 export class ApiError extends Error {
-  constructor(message: string, public readonly status?: number) {
+  constructor(
+    message: string,
+    public readonly status?: number,
+    public readonly data?: unknown,
+  ) {
     super(message);
     this.name = 'ApiError';
   }
@@ -156,7 +160,8 @@ function normalizeApiError(error: any, fallbackMessage = 'Không thể kết n�
       ? error.message
       : fallbackMessage;
   const status = typeof error?.response?.status === 'number' ? error.response.status : undefined;
-  return new ApiError(message, status);
+  const data = error?.response?.data?.data;
+  return new ApiError(message, status, data);
 }
 
 /**
@@ -233,7 +238,7 @@ export async function fetchData<T>(url: string, options: any = {}): Promise<T> {
     if (result.status === 1) {
       return result.data as T;
     } else {
-      throw new ApiError(result.message || 'API Error', response.status);
+      throw new ApiError(result.message || 'API Error', response.status, result.data);
     }
   } catch (error: any) {
     console.error('fetchData failed:', error);
