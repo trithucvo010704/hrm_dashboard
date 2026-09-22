@@ -9,6 +9,8 @@ import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
 import { AuthService } from '@/lib/services/auth.service';
 import { restoreAuthSession } from '@/lib/api';
 
+import { setAuthData } from '@/lib/auth';
+
 const GOOGLE_CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '').trim();
 
 export default function LoginPage() {
@@ -45,6 +47,29 @@ export default function LoginPage() {
     } catch (err: unknown) {
       setError((err as Error)?.message || 'Google Login failed');
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDemoLogin = () => {
+    setIsLoading(true);
+    setError('');
+    try {
+      const demoToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0cml0aHVjdm8xMjM0NUBnbWFpbC5jb20iLCJpYXQiOjE3OTAwNjQwNTIsImV4cCI6MTgyMTYwMDA1MiwiaWQiOiIzNzQwMzdkYi04NTQ5LTQ2NWMtYmNjZi02YWJlMDFiMzk2ODkiLCJidXNpbmVzc0lkIjoiMzc0MDM3ZGItODU0OS00NjVjLWJjY2YtNmFiZTAxYjM5Njg5IiwibWVtYmVySWQiOiIyMWJkZWYyYi0wYTY4LTQ5YjYtOTg3Zi0xOTE5MGVlODgxYWYiLCJwcmluY2lwYWxUeXBlIjoiVEVOQU5UIiwicHJpbmNpcGFsSWQiOiIyMWJkZWYyYi0wYTY4LTQ5YjYtOTg3Zi0xOTE5MGVlODgxYWYiLCJlbWFpbCI6InRyaXRodWN2bzEyMzQ1QGdtYWlsLmNvbSIsInNpZCI6ImRlbW8tc2Vzc2lvbi00ODZjZTM0ZS0yNzdlLTQ1MjktOTY2NS04MDYwYTVmYWY3MTAifQ.MX0hznjWWTnj2i5QisBI6FnLw1fXDdzYw2mxE7GeC2U";
+      const demoUser = {
+        id: "21bdef2b-0a68-49b6-987f-19190ee881af",
+        email: "trithucvo12345@gmail.com",
+        companyName: "N2_Võ Trí Thức",
+        avatarUrl: "https://lh3.googleusercontent.com/a/ACg8ocLVBxDT_8cei7ww5XX-4MzXI0IuaHEZnuoVUpR_biLorjC5Qw=s96-c",
+        principalType: "TENANT",
+        businessId: "374037db-8549-465c-bccf-6abe01b39689",
+        memberId: "21bdef2b-0a68-49b6-987f-19190ee881af",
+        roles: ["ADMIN"]
+      };
+      setAuthData(demoToken, JSON.stringify(demoUser), demoToken);
+      router.push('/dashboard');
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Demo login failed');
       setIsLoading(false);
     }
   };
@@ -89,6 +114,31 @@ export default function LoginPage() {
                       </div>
                     )}
                   </div>
+                </div>
+
+                <div className="relative my-2 flex w-full items-center justify-center">
+                  <div className="w-full border-t border-slate-200"></div>
+                  <span className="absolute bg-white/90 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    hoặc
+                  </span>
+                </div>
+
+                <div className="w-full flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDemoLogin}
+                    disabled={isLoading || isCheckingSession}
+                    className="group relative flex w-full items-center justify-center gap-3 overflow-hidden rounded-xl bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 px-4 py-3.5 font-semibold text-white shadow-lg shadow-orange-500/25 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-orange-500/35 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+                  >
+                    <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"></div>
+                    <span className="material-symbols-outlined text-[20px] transition-transform group-hover:rotate-12">
+                      rocket_launch
+                    </span>
+                    <span>Khám phá Trực tiếp Demo (1-Click Recruiter)</span>
+                  </button>
+                  <p className="text-center text-xs text-text-muted">
+                    Trải nghiệm ngay lập tức bảng Kanban 14 ứng viên, 5 tin tuyển dụng & tính năng AI JD Writer
+                  </p>
                 </div>
               </div>
             </GlassCard>
